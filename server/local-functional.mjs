@@ -1,4 +1,5 @@
 import {createServer} from 'node:http';
+import {createClientPreferencesStore} from './client-preferences.mjs';
 import {createClientWorkspaceReader} from './client-workspace.mjs';
 import {randomBytes,timingSafeEqual} from 'node:crypto';
 import {createAccessGuard} from './access.mjs';
@@ -22,7 +23,7 @@ export async function startLocalFunctional({port=0,dashboardRoot=null}={}){
  const authorize=createAccessGuard({resolveVerifiedStaff:async req=>same(req.headers.get('authorization'),'Bearer '+credential)?{userId:'local-synthetic-operator',role:'administrator',active:true,sessionValid:true,aal:'aal2'}:null});
  const handler=createFunctionalCommandHandler({enabled:true,authorize});
  // Local fixture sessions are issued only through the process controller, never HTTP.
- const clientSessions=new Map();
+ const clientSessions=new Map(),preferences=createClientPreferencesStore();
  async function internal(command,body={}){
   const res=await handler(new Request('http://127.0.0.1/command',{method:'POST',headers:{authorization:'Bearer '+credential,'content-type':'application/json'},body:JSON.stringify({command,body})}));
   const result=await res.json();return {status:res.status,...result};
@@ -62,6 +63,24 @@ export async function startLocalFunctional({port=0,dashboardRoot=null}={}){
   try{
    if(req.socket.remoteAddress!=='127.0.0.1'||req.headers.host!==new URL(origin).host)return finish(403,'Local access only');
    if(req.headers.origin&&req.headers.origin!==origin)return finish(403,'Cross-origin access denied');
+   if(req.url==='/client-preferences'){
+    const type='application/json; charset=utf-8';
+    const respond=(status,data)=>finish(status,JSON.stringify(data),type);
+    const token=req.headers.authorization?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
+    const clientId=clientSessions.get(token);
+    if(!clientId)return respond(401,{ok:false,error:'Client session required'});
+    if(req.method!=='GET'&&req.method!=='POST')return respond(405,{ok:false});
+    let body;
+    if(req.method==='POST'){
+     if(req.headers.origin!==origin)return respond(403,{ok:false});
+     if(req.headers['content-type']?.split(';')[0]!=='application/json')return respond(415,{ok:false});
+     const chunks=[];let total=0;
+     for await(const chunk of req){total+=chunk.length;if(total>1024)return respond(413,{ok:false});chunks.push(chunk)}
+     try{body=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)))}catch{return respond(400,{ok:false})}
+    }
+    const result=preferences(clientId,req.method,body);
+    return respond(result.status,result);
+   }
    if(req.url==='/client-workspace'){
     if(req.method!=='GET')return finish(405,'Method not allowed');
     const result=await clientRead(new Request(origin+'/client-workspace',{headers:req.headers}));

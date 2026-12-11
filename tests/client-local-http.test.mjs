@@ -16,6 +16,11 @@ test('local client sessions are read only, scoped, and distinct from staff crede
  const response=await get(token);assert.equal(response.status,200);
  const data=await response.json();assert.equal(data.cases.length,1);assert.equal(data.cases[0].id,ca.id);assert.equal(data.cases[0].checklist.length,5);assert.deepEqual(data.cases[0].timeline.map(e=>e.label).sort(),['Case opened','Preparation checklist created'].sort());assert.equal(Object.hasOwn(data.cases[0],'clientId'),false);
  assert.equal((await fetch(local.origin+'/client-workspace',{method:'POST',headers:{authorization:'Bearer '+token}})).status,405);
+ const prefs=(token,method='GET',body)=>fetch(local.origin+'/client-preferences',{method,headers:{origin:local.origin,authorization:'Bearer '+token,'content-type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
+ assert.equal((await prefs(local.credential)).status,401);
+ assert.equal((await prefs(token,'POST',{language:'fr',dateFormat:'local',version:0})).status,200);
+ assert.equal((await (await prefs(token)).json()).preferences.language,'fr');
+ assert.equal((await (await prefs(await local.issueClientSession(b.id))).json()).preferences.language,'en');
  await assert.rejects(local.issueClientSession('unknown'));
  }finally{await local.close()}
 });

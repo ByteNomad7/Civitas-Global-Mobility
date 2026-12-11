@@ -22,6 +22,14 @@ try{
  await page.locator('#client-token').fill(token);await page.locator('#client-load').click();await page.waitForFunction(()=>document.querySelector('#client-status').textContent.includes('Connected'));
  assert.equal(await page.locator('#client-case option').count(),1);assert.equal(await page.locator('#client-country').textContent(),'Brazil');assert.equal(await page.locator('#client-checks li').count(),5);assert.equal(await page.locator('#client-events li').count(),2);assert.equal(await page.locator('#client-appointment-list li').count(),1);assert.equal(await page.locator('#client-message-list li').count(),1);assert.equal(await page.locator('#client-budget-items li').count(),1);assert.ok((await page.locator('#client-budget-total').textContent()).includes('$1,500.50'));assert.ok((await page.locator('#client-message-list').textContent()).includes('workspace ready'));assert.ok((await page.locator('#client-events').textContent()).includes('Case opened'));
  assert.equal(await page.locator('#client-case').inputValue(),ca.id);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));assert.deepEqual(errors,[]);
+ await page.locator('#client-language').selectOption('fr');
+ await page.locator('#client-date-format').selectOption('local');
+ await page.locator('#client-save-preferences').click();
+ await page.waitForFunction(()=>document.querySelector('#client-preference-status').textContent==='Preferences saved');
+ await page.locator('#client-load').click();
+ await page.waitForFunction(()=>document.querySelector('#client-preference-status').textContent==='Preferences loaded');
+ assert.equal(await page.locator('#client-language').inputValue(),'fr');
+ assert.equal(await page.locator('#client-date-format').inputValue(),'local');
  await page.locator('#client-disconnect').click();assert.equal(await page.locator('#client-case option').count(),0);assert.equal(await page.locator('#client-events li').count(),0);
  await page.close();console.log('Client browser acceptance passed: '+view+' '+width+'x'+height);
  }
