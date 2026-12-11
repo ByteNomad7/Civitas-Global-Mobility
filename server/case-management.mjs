@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto';
 import {createChecklistStore} from './checklists.mjs';
 import {createTaskStore} from './tasks.mjs';
 import {createPartnerStore} from './professional-partners.mjs';
+import {buildInternalReport} from './reporting.mjs';
 import {authorizeStaff} from './access.mjs';
 const destinations=Object.freeze(['BR','MX','UY','CR']);
 const transitions=Object.freeze({draft:['review'],review:['draft','planning'],planning:['review','closed'],closed:[]});
@@ -88,6 +89,19 @@ export function createDemoCaseService({authorize=authorizeStaff,clock=()=>new Da
     const result=partners.execute(access.userId,command,body,scoped?cases.get(body.caseId).destination:null);
     if(result.ok&&!['partner.read','partner.case.read'].includes(command))audit(command,result.record.id,scoped?body.caseId:null);
     return result;
+   }
+   case 'report.read':
+   case 'notifications.read':{
+    if(!valid(body,[]))return invalid();
+    const scopedCases=[...cases.values()].filter(c=>c.owner===access.userId).map(project);
+    const report=buildInternalReport({
+     now:clock(),cases:scopedCases,
+     clientCount:[...clients.values()].filter(c=>c.owner===access.userId).length,
+     tasksFor:caseId=>tasks.execute('task.read',{caseId}).items,
+     checklistFor:caseId=>checklists.execute('checklist.read',{caseId}),
+     partners:partners.execute(access.userId,'partner.read',{country:null,category:null},null).items
+    });
+    return command==='report.read'?{ok:true,status:200,report}:{ok:true,status:200,items:report.notifications,deliveryEnabled:false};
    }
    case 'workspace.read':{
     if(!valid(body,[]))return invalid();

@@ -1,0 +1,7 @@
+# Phase 17 — Notifications and internal reporting
+
+Read-only synthetic server-side commands report.read and notifications.read, both with empty object payloads. Existing verified administrator, active session, AAL2 and owner isolation apply. Reports aggregate client counts, case lifecycle and country-level case progress, task completion and active overdue totals, initialized checklist progress, and partner review status. Closed cases contribute historical totals but generate no task/checklist notifications.
+
+Computed inbox: overdue tasks, tasks due today through seven UTC calendar days ahead inclusive, uninitialized/incomplete checklists, pending partner reviews, suspended partners, and a synthetic 90-day elapsed review freshness reminder. The latter is not real credential expiry or professional approval. Stable derived notification IDs, no duplicate generation on repeated reads, no write effects; items disappear when their source condition resolves. No read/acknowledgement state yet. No scheduled jobs, email, SMS, push, external delivery, exports, or personal data. No production endpoints or persistence.
+
+Future dedicated database integration must implement transactional snapshots, scalable queries, pagination, verified staff assignments, jurisdiction-specific review intervals, timezones and persisted notification preferences before real use. All release and commercial gates remain closed. Development branches only; skip Netlify; no new PRs or main merge until owner-authorized consolidated release.
