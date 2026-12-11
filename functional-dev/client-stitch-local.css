@@ -1,0 +1,8 @@
+/* Local derivative only: the original approved shell is unchanged. */
+#client-stitch-content{min-width:0;max-width:100%;overflow-wrap:anywhere}
+#client-stitch-content input,#client-stitch-content button,#client-stitch-content select{border:1px solid currentColor;border-radius:4px;padding:8px;max-width:100%;margin:4px;box-sizing:border-box}
+#client-stitch-content h1{font-size:1.75rem;font-weight:600}
+#client-stitch-content h2{font-size:1.25rem;font-weight:600;margin-top:1rem}
+#client-stitch-content a{text-decoration:underline}
+#client-stitch-content ul{list-style:disc;padding-left:1.5rem}
+@media(max-width:767px){main,main>*{min-width:0;max-width:100%}#client-stitch-content input,#client-stitch-content select{width:100%;margin-left:0}}

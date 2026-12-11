@@ -11,14 +11,14 @@ try{
  const token=await local.issueClientSession(a.id);
  assert.equal((await call('workspace.read',{},token)).status,401);
  browser=await chromium.launch();
- for(const [width,height] of [[1440,900],[768,1024],[390,844]]){
+ for(const view of ['client-local.html','client-stitch-local.html'])for(const [width,height] of [[1440,900],[768,1024],[390,844]]){
  const page=await browser.newPage({viewport:{width,height}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',r=>r.request().url().startsWith(local.origin+'/')?r.continue():r.abort());
- await page.goto(local.origin+'/client-local.html');await page.locator('#client-token').fill(local.credential);await page.locator('#client-load').click();await page.waitForFunction(()=>document.querySelector('#client-status').textContent.includes('unavailable'));
+ await page.goto(local.origin+'/'+view);await page.locator('#client-token').fill(local.credential);await page.locator('#client-load').click();await page.waitForFunction(()=>document.querySelector('#client-status').textContent.includes('unavailable'));
  await page.locator('#client-token').fill(token);await page.locator('#client-load').click();await page.waitForFunction(()=>document.querySelector('#client-status').textContent.includes('Connected'));
  assert.equal(await page.locator('#client-case option').count(),1);assert.equal(await page.locator('#client-country').textContent(),'Brazil');assert.equal(await page.locator('#client-checks li').count(),5);
  assert.equal(await page.locator('#client-case').inputValue(),ca.id);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));assert.deepEqual(errors,[]);
  await page.locator('#client-disconnect').click();assert.equal(await page.locator('#client-case option').count(),0);
- await page.close();console.log('Client browser acceptance passed: '+width+'x'+height);
+ await page.close();console.log('Client browser acceptance passed: '+view+' '+width+'x'+height);
  }
 }finally{await browser?.close();await local.close()}

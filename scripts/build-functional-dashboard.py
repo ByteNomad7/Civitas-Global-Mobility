@@ -88,3 +88,58 @@ print('Local dashboard, case and partner management prepared; approved dist unch
 
 shutil.copyfile(root/'functional-dev/client-local.html',out/'client-local.html')
 shutil.copyfile(root/'functional-dev/client-local.js',out/'assets/client-local.js')
+
+# Derive a client view using the actual approved shell, not the staff shell.
+# Replace the original fictional main content with the verified read-only panel.
+from html.parser import HTMLParser
+with ZipFile(archive) as z:
+ client=z.read('pages/client.html').decode()
+ assert (root/'dist/client.html').read_text()==client
+class ClientMain(HTMLParser):
+ def __init__(self,source):
+  super().__init__();self.source=source;self.lines=source.splitlines(keepends=True);self.offsets=[0]
+  for line in self.lines:self.offsets.append(self.offsets[-1]+len(line))
+  self.start=None;self.end=None;self.depth=0
+ def offset(self):
+  l,c=self.getpos();return self.offsets[l-1]+c
+ def handle_starttag(self,tag,attrs):
+  if tag=='main':
+   assert self.start is None
+   self.start=self.offset()+len(self.get_starttag_text());self.depth+=1
+ def handle_endtag(self,tag):
+  if tag=='main':
+   assert self.depth==1;self.end=self.offset();self.depth-=1
+parser=ClientMain(client);parser.feed(client)
+assert parser.start is not None and parser.end is not None
+harness=(root/'functional-dev/client-local.html').read_text()
+panel=harness.split('<main>',1)[1].split('</main>',1)[0]
+client=client[:parser.start]+ '<div id="client-stitch-content" class="p-3 space-y-4">'+panel+'</div>'+client[parser.end:]
+assert client.count("connect-src 'none'")==1
+client=client.replace("connect-src 'none'","connect-src 'self'")
+# Use only the shared approved CSS and the explicit local client script. Original page
+# scripts manipulate removed sample elements; they are not executed in this derivative.
+client=re.sub(r'<script\b[^>]*>.*?</script\s*>','',client,flags=re.S|re.I)
+client=client.replace('</head>','<link rel="stylesheet" href="assets/client-stitch-local.css"><script src="assets/client-local.js" defer></script><script src="assets/client-shell-local.js" defer></script></head>',1)
+targets={'#destination':'#client-destination','#journey':'#client-journey','#checklist':'#client-checklist'}
+def client_link(m):
+ old=m.group(2)
+ if old in targets:return m.group(1)+targets[old]+m.group(3)
+ if old=='client.html':return m.group(1)+'#client-stitch-content'+m.group(3)
+ return m.group(1)+'#client-unavailable'+m.group(3)+' data-client-unavailable="true"'
+client=re.sub(r'(<a\b[^>]*?\bhref=")([^"]+)(")',client_link,client,flags=re.I)
+client=client.replace('</main>','<section id="client-unavailable" class="p-3"><h2>Unavailable in this synthetic workspace</h2><p>Timeline, messaging, appointments, budget, security settings and uploads are not connected.</p></section></main>',1)
+# No fictional names or notification counters should be presented as real information.
+# Shell remains explicitly a synthetic design review; no client or staff data in markup.
+client=re.sub(r'aria-label="Notifications \(2 unread\)"','aria-label="Notifications unavailable"',client)
+client=client.replace('<title>','<title>Local synthetic review — ',1)
+(out/'client-stitch-local.html').write_text(client)
+for name in ['client-stitch-local.css','client-shell-local.js']:
+ shutil.copyfile(root/'functional-dev'/name,out/'assets'/name)
+# Copy only approved original CSS referenced by this shell, with exact archive verification.
+with ZipFile(archive) as z:
+ for name in re.findall(r'href="(assets/[^"]+\.css)"',client):
+  if name in ['assets/client-stitch-local.css','assets/tailwind.css']:continue
+  assert name in z.namelist(),name
+  assert (root/'dist'/name).read_bytes()==z.read(name),name
+  shutil.copyfile(root/'dist'/name,out/name)
+print('Derived local client Stitch shell prepared; approved dist unchanged')

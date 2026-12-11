@@ -4,7 +4,7 @@ import {randomBytes,timingSafeEqual} from 'node:crypto';
 import {createAccessGuard} from './access.mjs';
 import {createFunctionalCommandHandler} from './functional-command.mjs';
 import {Readable} from 'node:stream';
-import {readFile} from 'node:fs/promises';
+import {readFile,readdir} from 'node:fs/promises';
 const same=(a,b)=>typeof a==='string'&&Buffer.byteLength(a)===Buffer.byteLength(b)&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
 const security={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"};
 const assets=new Map([['/',['../functional-dev/index.html','text/html; charset=utf-8']],['/app.js',['../functional-dev/app.js','text/javascript; charset=utf-8']],['/style.css',['../functional-dev/style.css','text/css; charset=utf-8']]]);
@@ -12,7 +12,7 @@ export async function startLocalFunctional({port=0,dashboardRoot=null}={}){
  const dashboardAssets=new Map();
  if(dashboardRoot){
   const root=new URL(dashboardRoot);
-  for(const name of ['control.html','assets/style-5b11b19fb3afeb33.css','assets/tailwind.css','assets/control.js','assets/preview-controls.js','assets/dashboard-local.js','assets/cases-local.js','assets/partners-local.js','assets/local-responsive.css','client-local.html','assets/client-local.js']){
+  for(const name of ['control.html','assets/style-5b11b19fb3afeb33.css','assets/tailwind.css','assets/control.js','assets/preview-controls.js','assets/dashboard-local.js','assets/cases-local.js','assets/partners-local.js','assets/local-responsive.css','client-local.html','assets/client-local.js','client-stitch-local.html','assets/client-stitch-local.css','assets/client-shell-local.js',...(await readdir(new URL('assets/',root))).filter(n=>/^style-[a-f0-9]+\.css$/.test(n)).map(n=>'assets/'+n)]){
    const file=new URL(name,root);
    const type=name.endsWith('.html')?'text/html; charset=utf-8':name.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8';
    dashboardAssets.set('/'+name,[file,type]);
