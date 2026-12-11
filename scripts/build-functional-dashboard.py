@@ -124,14 +124,29 @@ targets={'#destination':'#client-destination','#journey':'#client-journey','#che
 def client_link(m):
  old=m.group(2)
  if old in targets:return m.group(1)+targets[old]+m.group(3)
+ if old in targets.values() or old in {'#client-stitch-content','#client-unavailable'}:return m.group(0)
  if old=='client.html':return m.group(1)+'#client-stitch-content'+m.group(3)
  return m.group(1)+'#client-unavailable'+m.group(3)+' data-client-unavailable="true"'
 client=re.sub(r'(<a\b[^>]*?\bhref=")([^"]+)(")',client_link,client,flags=re.I)
+# Bind the existing approved mobile menu control to a separate, in-flow navigation list.
+menu_pattern=r'<button\b[^>]*\baria-label="Open navigation"[^>]*>'
+def mobile_button(m):
+ tag=m.group(0)
+ assert not re.search(r'\bid=',tag)
+ tag=re.sub(r'\sdisabled(?:="[^"]*")?', '',tag)
+ return tag[:-1]+' id="client-menu-toggle" aria-controls="client-mobile-navigation" aria-expanded="false">'
+client,count=re.subn(menu_pattern,mobile_button,client,count=1)
+assert count==1,'Expected approved mobile menu button'
+mobile_links=[('Overview','#client-stitch-content'),('Destination','#client-destination'),('Relocation journey','#client-journey'),('Preparation checklist','#client-checklist'),('Budget estimates','#client-budget'),('Case timeline','#client-timeline'),('Document requirements','#client-documents'),('Appointments','#client-appointments'),('Messages','#client-messages'),('Account preferences','#client-settings')]
+mobile='<nav id="client-mobile-navigation" aria-label="Mobile workspace navigation" hidden tabindex="-1"><button id="client-menu-close" type="button">Close menu</button><ul>'+''.join('<li><a href="'+href+'">'+label+'</a></li>' for label,href in mobile_links)+'</ul></nav>'
+client=client.replace('<div id="client-stitch-content"',mobile+'<div id="client-stitch-content"',1)
 client=client.replace('</main>','<section id="client-unavailable" class="p-3"><h2>Unavailable in this synthetic workspace</h2><p>Security settings and file uploads are not connected. Display preferences and synthetic document requirements are separate.</p></section></main>',1)
 # No fictional names or notification counters should be presented as real information.
 # Shell remains explicitly a synthetic design review; no client or staff data in markup.
 client=re.sub(r'aria-label="Notifications \(2 unread\)"','aria-label="Notifications unavailable"',client)
 client=client.replace('<title>','<title>Local synthetic review — ',1)
+for label,href in mobile_links:
+ assert re.search(r'\bid="'+re.escape(href[1:])+r'"',client),href
 (out/'client-stitch-local.html').write_text(client)
 for name in ['client-stitch-local.css','client-shell-local.js']:
  shutil.copyfile(root/'functional-dev'/name,out/'assets'/name)

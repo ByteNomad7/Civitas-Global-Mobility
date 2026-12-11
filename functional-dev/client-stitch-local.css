@@ -6,3 +6,11 @@
 #client-stitch-content a{text-decoration:underline}
 #client-stitch-content ul{list-style:disc;padding-left:1.5rem}
 @media(max-width:767px){main,main>*{min-width:0;max-width:100%}#client-stitch-content input,#client-stitch-content select{width:100%;margin-left:0}}
+
+/* Accessible in-flow mobile menu: no overlay or focus trap required. */
+#client-mobile-navigation[hidden]{display:none!important}
+#client-mobile-navigation{box-sizing:border-box;max-width:100%;padding:12px;border:1px solid currentColor;border-radius:6px;overflow-wrap:anywhere}
+#client-mobile-navigation ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:8px;list-style:none;padding:0;margin:8px 0 0}
+#client-mobile-navigation a,#client-menu-close{display:block;padding:10px;border:1px solid currentColor;border-radius:4px;text-decoration:none}
+#client-mobile-navigation a:focus-visible,#client-menu-toggle:focus-visible,#client-menu-close:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+@media(min-width:1024px){#client-mobile-navigation{display:none!important}}

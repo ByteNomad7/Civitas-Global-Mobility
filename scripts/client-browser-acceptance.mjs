@@ -31,7 +31,23 @@ try{
  await page.waitForFunction(()=>document.querySelector('#client-preference-status').textContent==='Preferences loaded');
  assert.equal(await page.locator('#client-language').inputValue(),'fr');
  assert.equal(await page.locator('#client-date-format').inputValue(),'local');
+ if(view==='client-stitch-local.html'&&width===390){
+  const menu=page.locator('#client-mobile-navigation'),toggle=page.locator('#client-menu-toggle');
+  assert.equal(await menu.isVisible(),false);assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+  await toggle.click();assert.equal(await menu.isVisible(),true);assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+  await page.keyboard.press('Escape');assert.equal(await menu.isVisible(),false);assert.equal(await toggle.evaluate(e=>document.activeElement===e),true);
+  await toggle.click();const links=menu.locator('a');assert.equal(await links.count(),10);
+  for(const link of await links.all()){const href=await link.getAttribute('href');assert.equal(await page.locator(href).count(),1)}
+  await menu.getByRole('link',{name:'Document requirements',exact:true}).click();
+  assert.equal(await menu.isVisible(),false);assert.equal(new URL(page.url()).hash,'#client-documents');
+  assert.equal(await page.locator('#client-documents').evaluate(e=>document.activeElement===e),true);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+  await toggle.click();await page.locator('#client-menu-close').click();assert.equal(await menu.isVisible(),false);
+  await toggle.click();await page.setViewportSize({width:1440,height:900});await page.waitForFunction(()=>document.getElementById('client-menu-toggle').getAttribute('aria-expanded')==='false');
+  assert.equal(await menu.isVisible(),false);await page.setViewportSize({width,height});
+ }
  await page.locator('#client-disconnect').click();assert.equal(await page.locator('#client-case option').count(),0);assert.equal(await page.locator('#client-events li').count(),0);
+ assert.deepEqual(errors,[]);
  await page.close();console.log('Client browser acceptance passed: '+view+' '+width+'x'+height);
  }
 }finally{await browser?.close();await local.close()}
