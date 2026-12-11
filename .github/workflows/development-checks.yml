@@ -21,3 +21,5 @@ jobs:
       - run: node --check functional-dev/dashboard-local.js
       - run: node --check functional-dev/cases-local.js
       - run: node --check functional-dev/partners-local.js
+      - run: python3 scripts/build-navigation-review.py
+      - run: python3 scripts/probe-original-images.py
