@@ -1,0 +1,102 @@
+[
+  {
+    "code": "BR",
+    "name": {
+      "en": "Brazil",
+      "fr": "Brésil"
+    },
+    "pathway": {
+      "en": "Family reunification residence",
+      "fr": "Résidence pour regroupement familial"
+    },
+    "source": {
+      "url": "https://www.gov.br/pf/pt-br/assuntos/imigracao/duvidas-frequentes",
+      "title": "Federal Police FAQ"
+    },
+    "checked": "2026-12-11",
+    "evidence": "official_pathway_found",
+    "legalReview": "pending",
+    "entryRules": "pending",
+    "newbornSpecificReview": "pending",
+    "fees": "pending",
+    "processingTime": "pending",
+    "citizenshipAtBirthReview": "pending",
+    "physicalPresence": "pending",
+    "publicationApproved": false
+  },
+  {
+    "code": "MX",
+    "name": {
+      "en": "Mexico",
+      "fr": "Mexique"
+    },
+    "pathway": {
+      "en": "Permanent residence through family ties",
+      "fr": "Résidence permanente par lien familial"
+    },
+    "source": {
+      "url": "https://www.gob.mx/public/tramites/detalleTramite.xhtml?homoclave=INM-03-010-A",
+      "title": "INM procedure"
+    },
+    "checked": "2026-12-11",
+    "evidence": "official_pathway_found",
+    "legalReview": "pending",
+    "entryRules": "pending",
+    "newbornSpecificReview": "pending",
+    "fees": "pending",
+    "processingTime": "pending",
+    "citizenshipAtBirthReview": "pending",
+    "physicalPresence": "pending",
+    "publicationApproved": false
+  },
+  {
+    "code": "UY",
+    "name": {
+      "en": "Uruguay",
+      "fr": "Uruguay"
+    },
+    "pathway": {
+      "en": "Permanent residence through Uruguayan family ties",
+      "fr": "Résidence permanente par lien familial uruguayen"
+    },
+    "source": {
+      "url": "https://www.gub.uy/tramites/residencia-legal-permanente-vinculo-uruguayo",
+      "title": "Government procedure"
+    },
+    "checked": "2026-12-11",
+    "evidence": "official_pathway_found",
+    "legalReview": "pending",
+    "entryRules": "pending",
+    "newbornSpecificReview": "pending",
+    "fees": "pending",
+    "processingTime": "pending",
+    "citizenshipAtBirthReview": "pending",
+    "physicalPresence": "pending",
+    "publicationApproved": false
+  },
+  {
+    "code": "CR",
+    "name": {
+      "en": "Costa Rica",
+      "fr": "Costa Rica"
+    },
+    "pathway": {
+      "en": "Permanent residence for first-degree relatives of citizens (Article 78; further review required)",
+      "fr": "Résidence permanente pour parents au premier degré de citoyens (article 78 ; à confirmer)"
+    },
+    "source": {
+      "url": "https://www.migracion.go.cr/",
+      "title": "Migration authority — statute review pending"
+    },
+    "checked": "2026-12-11",
+    "evidence": "authority_located",
+    "legalReview": "pending",
+    "entryRules": "pending",
+    "newbornSpecificReview": "pending",
+    "fees": "pending",
+    "processingTime": "pending",
+    "citizenshipAtBirthReview": "pending",
+    "physicalPresence": "pending",
+    "publicationApproved": false
+  }
+]
