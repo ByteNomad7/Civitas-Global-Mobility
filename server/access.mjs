@@ -1,5 +1,5 @@
 // Server-only policy. No caller-supplied identity or role is trusted.
-const permissions=Object.freeze({researcher:Object.freeze(['research.read']),reviewer:Object.freeze(['research.read','review.read']),administrator:Object.freeze(['research.read','review.read','staff.read'])});
+const permissions=Object.freeze({researcher:Object.freeze(['research.read']),reviewer:Object.freeze(['research.read','review.read']),administrator:Object.freeze(['research.read','review.read','staff.read','case.demo.manage'])});
 export function createAccessGuard({resolveVerifiedStaff}={}) {
  return async function authorize(request,permission) {
   if(typeof resolveVerifiedStaff!=='function')return {ok:false,status:503};

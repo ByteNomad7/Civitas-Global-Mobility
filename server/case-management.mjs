@@ -1,0 +1,47 @@
+import {randomUUID} from 'node:crypto';
+import {authorizeStaff} from './access.mjs';
+const destinations=Object.freeze(['BR','MX','UY','CR']);
+const transitions=Object.freeze({draft:['review'],review:['draft','planning'],planning:['review','closed'],closed:[]});
+const invalid=()=>({ok:false,status:400});
+const valid=(body,keys)=>body!==null&&typeof body==='object'&&!Array.isArray(body)&&Object.keys(body).length===keys.length&&keys.every(k=>Object.hasOwn(body,k));
+const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(v);
+// Ephemeral synthetic records only. No live route or persistence adapter.
+export function createDemoCaseService({authorize=authorizeStaff}={}){
+ const clients=new Map(),cases=new Map(),events=[];
+ return async function execute(request,command,body){
+  let access;
+  try{access=await authorize(request,'case.demo.manage')}catch{return {ok:false,status:503}}
+  if(!access?.ok)return {ok:false,status:[401,403,503].includes(access?.status)?access.status:503};
+  if(access.role!=='administrator'||typeof access.userId!=='string'||!access.userId)return {ok:false,status:403};
+  const owned=(map,id)=>map.get(id)?.owner===access.userId;
+  const audit=(action,id)=>events.push({owner:access.userId,action,id,at:new Date().toISOString()});
+  const project=({owner,...record})=>({...record});
+  const success=record=>({ok:true,status:200,record:project(record)});
+  switch(command){
+   case 'client.create':{
+    if(!valid(body,[]))return invalid();
+    const id=randomUUID(),record={id,owner:access.userId,kind:'synthetic'};
+    clients.set(id,record);audit(command,id);return success(record);
+   }
+   case 'case.create':{
+    if(!valid(body,['clientId','destination'])||!uuid(body.clientId)||!destinations.includes(body.destination))return invalid();
+    if(!owned(clients,body.clientId))return {ok:false,status:404};
+    const id=randomUUID(),record={id,owner:access.userId,clientId:body.clientId,destination:body.destination,status:'draft',version:1,kind:'synthetic'};
+    cases.set(id,record);audit(command,id);return success(record);
+   }
+   case 'case.transition':{
+    if(!valid(body,['id','status','version'])||!uuid(body.id)||typeof body.status!=='string'||!Number.isSafeInteger(body.version)||body.version<1)return invalid();
+    if(!owned(cases,body.id))return {ok:false,status:404};
+    const record=cases.get(body.id);
+    if(record.version!==body.version||!transitions[record.status].includes(body.status))return {ok:false,status:409};
+    const updated={...record,status:body.status,version:record.version+1};
+    cases.set(body.id,updated);audit(command,body.id);return success(updated);
+   }
+   case 'workspace.read':{
+    if(!valid(body,[]))return invalid();
+    return {ok:true,status:200,clients:[...clients.values()].filter(x=>x.owner===access.userId).map(project),cases:[...cases.values()].filter(x=>x.owner===access.userId).map(project),events:events.filter(x=>x.owner===access.userId).map(project)};
+   }
+   default:return invalid();
+  }
+ };
+}
