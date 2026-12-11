@@ -52,7 +52,9 @@ export async function startLocalFunctional({port=0,dashboardRoot=null}={}){
     if(!msg.ok)throw new Error('Unavailable');
     const bp=await internal('budget.read',{caseId:c.id});
     if(!bp.ok)throw new Error('Unavailable');
-    cases.push({...c,budget:bp.budget,messages:msg.items,appointments:ap.items,checklist:checklist.items??[],events:w.events.filter(e=>e.caseId===c.id)});
+    const doc=await internal('document.read',{caseId:c.id});
+    if(!doc.ok)throw new Error('Unavailable');
+    cases.push({...c,documents:doc.items,budget:bp.budget,messages:msg.items,appointments:ap.items,checklist:checklist.items??[],events:w.events.filter(e=>e.caseId===c.id)});
    }
    return {cases};
   }

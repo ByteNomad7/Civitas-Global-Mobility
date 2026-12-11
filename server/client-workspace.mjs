@@ -1,3 +1,4 @@
+import {documentTypes,documentStatuses} from './documents.mjs';
 import {categories} from './budget.mjs';
 import {messageTemplates} from './messages.mjs';
 // Explicitly separate customer read contract. No staff credential fallback or production route.
@@ -41,7 +42,13 @@ export function createClientWorkspaceReader({resolveVerifiedClient,readOwnedWork
     }
     const budget=c.budget??{caseId:c.id,kind:'synthetic',currency:'USD',items:[],totalCents:0};
     if(budget.caseId!==c.id||budget.kind!=='synthetic'||budget.currency!=='USD'||!Array.isArray(budget.items)||budget.items.length>categories.length||new Set(budget.items.map(i=>i.category)).size!==budget.items.length||budget.items.some(i=>!categories.includes(i.category)||!Number.isSafeInteger(i.estimateCents)||i.estimateCents<=0||i.estimateCents>100000000)||budget.totalCents!==budget.items.reduce((sum,i)=>sum+i.estimateCents,0))return {ok:false,status:503};
-    cases.push({budget:{currency:'USD',items:budget.items.map(i=>({category:i.category,estimateCents:i.estimateCents})),totalCents:budget.totalCents},messages,appointments,timeline,id:c.id,destination:c.destination,status:c.status,checklist:checklist.map(x=>({code:x.code,status:x.status})),progress:{checked:checklist.filter(x=>x.status==='demo_checked').length,total:checklist.length}});
+    const documents=[];
+    for(const d of c.documents??[]){
+     if(d.caseId!==c.id||d.kind!=='synthetic'||!documentTypes.includes(d.type)||!documentStatuses.includes(d.status)||typeof d.updatedAt!=='string'||!Number.isFinite(Date.parse(d.updatedAt)))return {ok:false,status:503};
+     documents.push({type:d.type,status:d.status,updatedAt:d.updatedAt});
+    }
+    if(new Set(documents.map(d=>d.type)).size!==documents.length)return {ok:false,status:503};
+    cases.push({documents,budget:{currency:'USD',items:budget.items.map(i=>({category:i.category,estimateCents:i.estimateCents})),totalCents:budget.totalCents},messages,appointments,timeline,id:c.id,destination:c.destination,status:c.status,checklist:checklist.map(x=>({code:x.code,status:x.status})),progress:{checked:checklist.filter(x=>x.status==='demo_checked').length,total:checklist.length}});
    }
    return {ok:true,status:200,mode:'synthetic-client-readonly',cases};
   }catch{return {ok:false,status:503}}

@@ -12,6 +12,7 @@ try{
  assert.equal((await call('appointment.create',{caseId:ca.id,type:'planning_review',startsAt:start})).status,200);
  assert.equal((await call('message.send',{caseId:ca.id,template:'workspace_ready'})).status,200);
  assert.equal((await call('budget.set',{caseId:ca.id,category:'travel',estimateCents:150050,version:0})).status,200);
+ assert.equal((await call('document.request',{caseId:ca.id,type:'identity_document'})).status,200);
  const token=await local.issueClientSession(a.id);
  assert.equal((await call('workspace.read',{},token)).status,401);
  browser=await chromium.launch();
@@ -20,7 +21,7 @@ try{
  await page.route('**/*',r=>r.request().url().startsWith(local.origin+'/')?r.continue():r.abort());
  await page.goto(local.origin+'/'+view);await page.locator('#client-token').fill(local.credential);await page.locator('#client-load').click();await page.waitForFunction(()=>document.querySelector('#client-status').textContent.includes('unavailable'));
  await page.locator('#client-token').fill(token);await page.locator('#client-load').click();await page.waitForFunction(()=>document.querySelector('#client-status').textContent.includes('Connected'));
- assert.equal(await page.locator('#client-case option').count(),1);assert.equal(await page.locator('#client-country').textContent(),'Brazil');assert.equal(await page.locator('#client-checks li').count(),5);assert.equal(await page.locator('#client-events li').count(),2);assert.equal(await page.locator('#client-appointment-list li').count(),1);assert.equal(await page.locator('#client-message-list li').count(),1);assert.equal(await page.locator('#client-budget-items li').count(),1);assert.ok((await page.locator('#client-budget-total').textContent()).includes('$1,500.50'));assert.ok((await page.locator('#client-message-list').textContent()).includes('workspace ready'));assert.ok((await page.locator('#client-events').textContent()).includes('Case opened'));
+ assert.equal(await page.locator('#client-case option').count(),1);assert.equal(await page.locator('#client-country').textContent(),'Brazil');assert.equal(await page.locator('#client-checks li').count(),5);assert.equal(await page.locator('#client-events li').count(),2);assert.equal(await page.locator('#client-appointment-list li').count(),1);assert.equal(await page.locator('#client-message-list li').count(),1);assert.equal(await page.locator('#client-budget-items li').count(),1);assert.equal(await page.locator('#client-document-list li').count(),1);assert.ok((await page.locator('#client-document-list').textContent()).includes('identity document'));assert.ok((await page.locator('#client-budget-total').textContent()).includes('$1,500.50'));assert.ok((await page.locator('#client-message-list').textContent()).includes('workspace ready'));assert.ok((await page.locator('#client-events').textContent()).includes('Case opened'));
  assert.equal(await page.locator('#client-case').inputValue(),ca.id);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));assert.deepEqual(errors,[]);
  await page.locator('#client-language').selectOption('fr');
  await page.locator('#client-date-format').selectOption('local');

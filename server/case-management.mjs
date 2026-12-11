@@ -1,3 +1,4 @@
+import {createDocumentStore} from './documents.mjs';
 import {createBudgetStore} from './budget.mjs';
 import {createMessageStore} from './messages.mjs';
 import {createAppointmentStore} from './appointments.mjs';
@@ -14,7 +15,7 @@ const valid=(body,keys)=>body!==null&&typeof body==='object'&&!Array.isArray(bod
 const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(v);
 // Ephemeral synthetic records only. No live route or persistence adapter.
 export function createDemoCaseService({authorize=authorizeStaff,clock=()=>new Date()}={}){
- const clients=new Map(),cases=new Map(),events=[],checklists=createChecklistStore(),tasks=createTaskStore({clock}),partners=createPartnerStore({clock}),appointments=createAppointmentStore({clock}),messages=createMessageStore({clock}),budgets=createBudgetStore();
+ const clients=new Map(),cases=new Map(),events=[],checklists=createChecklistStore(),tasks=createTaskStore({clock}),partners=createPartnerStore({clock}),appointments=createAppointmentStore({clock}),messages=createMessageStore({clock}),budgets=createBudgetStore(),documents=createDocumentStore({clock});
  return async function execute(request,command,body){
   let access;
   try{access=await authorize(request,'case.demo.manage')}catch{return {ok:false,status:503}}
@@ -67,6 +68,16 @@ export function createDemoCaseService({authorize=authorizeStaff,clock=()=>new Da
     if(command!=='task.read'&&cases.get(body.caseId).status==='closed')return {ok:false,status:409};
     const result=tasks.execute(command,body);
     if(result.ok&&command!=='task.read')audit(command,result.record.id,body.caseId);
+    return result;
+   }
+   case 'document.read':
+   case 'document.request':
+   case 'document.transition':{
+    if(!body||!uuid(body.caseId))return invalid();
+    if(!owned(cases,body.caseId))return {ok:false,status:404};
+    if(command!=='document.read'&&cases.get(body.caseId).status==='closed')return {ok:false,status:409};
+    const result=documents(access.userId,command,body);
+    if(result.ok&&command!=='document.read')audit(command,result.record.id,body.caseId);
     return result;
    }
    case 'budget.read':

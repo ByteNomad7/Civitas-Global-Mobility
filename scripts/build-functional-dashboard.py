@@ -120,14 +120,14 @@ client=client.replace("connect-src 'none'","connect-src 'self'")
 # scripts manipulate removed sample elements; they are not executed in this derivative.
 client=re.sub(r'<script\b[^>]*>.*?</script\s*>','',client,flags=re.S|re.I)
 client=client.replace('</head>','<link rel="stylesheet" href="assets/client-stitch-local.css"><script src="assets/client-local.js" defer></script><script src="assets/client-shell-local.js" defer></script></head>',1)
-targets={'#destination':'#client-destination','#journey':'#client-journey','#checklist':'#client-checklist','#timeline':'#client-timeline','#appointments':'#client-appointments','#messages':'#client-messages','budget.html':'#client-budget','#budget':'#client-budget','#settings':'#client-settings'}
+targets={'#destination':'#client-destination','#journey':'#client-journey','#checklist':'#client-checklist','#timeline':'#client-timeline','#appointments':'#client-appointments','#messages':'#client-messages','budget.html':'#client-budget','#budget':'#client-budget','#settings':'#client-settings','documents.html':'#client-documents','#documents':'#client-documents'}
 def client_link(m):
  old=m.group(2)
  if old in targets:return m.group(1)+targets[old]+m.group(3)
  if old=='client.html':return m.group(1)+'#client-stitch-content'+m.group(3)
  return m.group(1)+'#client-unavailable'+m.group(3)+' data-client-unavailable="true"'
 client=re.sub(r'(<a\b[^>]*?\bhref=")([^"]+)(")',client_link,client,flags=re.I)
-client=client.replace('</main>','<section id="client-unavailable" class="p-3"><h2>Unavailable in this synthetic workspace</h2><p>Security settings and uploads are not connected. Display preferences are separate.</p></section></main>',1)
+client=client.replace('</main>','<section id="client-unavailable" class="p-3"><h2>Unavailable in this synthetic workspace</h2><p>Security settings and file uploads are not connected. Display preferences and synthetic document requirements are separate.</p></section></main>',1)
 # No fictional names or notification counters should be presented as real information.
 # Shell remains explicitly a synthetic design review; no client or staff data in markup.
 client=re.sub(r'aria-label="Notifications \(2 unread\)"','aria-label="Notifications unavailable"',client)
