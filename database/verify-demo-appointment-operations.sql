@@ -1,0 +1,36 @@
+begin;
+insert into auth.users(id) values ('00000000-0000-4000-8000-000000000001'),('00000000-0000-4000-8000-000000000002');
+insert into civitas_private.staff(user_id,role,active) values ('00000000-0000-4000-8000-000000000001','administrator',true),('00000000-0000-4000-8000-000000000002','administrator',true);
+do $$ declare a uuid:='00000000-0000-4000-8000-000000000001';b uuid:='00000000-0000-4000-8000-000000000002';c uuid;d uuid;i uuid;j uuid;slot timestamptz:=date_trunc('milliseconds',clock_timestamp()+interval '1 day');n integer;
+begin
+ c:=civitas_private.create_demo_case(a,civitas_private.create_demo_client(a),'BR');
+ d:=civitas_private.create_demo_case(a,civitas_private.create_demo_client(a),'MX');
+ if has_function_privilege('authenticated','civitas_private.create_demo_appointment(uuid,uuid,text,timestamptz)','EXECUTE') or has_function_privilege('civitas_demo_gateway','civitas_private.read_demo_appointments(uuid,uuid)','EXECUTE') then raise exception 'Premature runtime grant';end if;
+ begin perform civitas_private.create_demo_appointment(b,c,'planning_review',slot);raise exception 'Foreign owner accepted';exception when no_data_found then null;end;
+ begin perform civitas_private.create_demo_appointment(a,c,'planning_review',now()-interval '1 day');raise exception 'Past appointment accepted';exception when invalid_parameter_value then null;end;
+ begin perform civitas_private.create_demo_appointment(a,c,'planning_review','infinity');raise exception 'Infinite date accepted';exception when invalid_parameter_value then null;end;
+ i:=civitas_private.create_demo_appointment(a,c,'planning_review',slot);
+ begin perform civitas_private.create_demo_appointment(a,c,'checklist_review',slot);raise exception 'Duplicate accepted';exception when serialization_failure then null;end;
+ begin perform civitas_private.transition_demo_appointment(a,d,i,'scheduled',1);raise exception 'Wrong case accepted';exception when no_data_found then null;end;
+ begin perform civitas_private.transition_demo_appointment(a,c,i,'completed',1);raise exception 'Skipped state accepted';exception when serialization_failure then null;end;
+ if civitas_private.transition_demo_appointment(a,c,i,'scheduled',1)<>2 then raise exception 'Version mismatch';end if;
+ begin perform civitas_private.transition_demo_appointment(a,c,i,'cancelled',1);raise exception 'Stale version accepted';exception when serialization_failure then null;end;
+ begin perform civitas_private.transition_demo_appointment(a,c,i,'completed',2);raise exception 'Premature completion';exception when serialization_failure then null;end;
+ if civitas_private.transition_demo_appointment(a,c,i,'cancelled',2)<>3 then raise exception 'Version mismatch';end if;
+ j:=civitas_private.create_demo_appointment(a,c,'checklist_review',slot);
+ if jsonb_array_length(civitas_private.read_demo_appointments(a,c))<>2 then raise exception 'Read count mismatch';end if;
+ begin perform civitas_private.read_demo_appointments(b,c);raise exception 'Foreign read accepted';exception when no_data_found then null;end;
+ -- Historical scheduled fixture for testing completion without waiting.
+ insert into civitas_private.demo_appointments(owner_id,case_id,type,starts_at,status) values(a,d,'planning_review',now()-interval '1 day','scheduled') returning id into j;
+ if civitas_private.transition_demo_appointment(a,d,j,'completed',1)<>2 then raise exception 'Completion failed';end if;
+ perform civitas_private.transition_demo_case(a,c,'review',1);
+ perform civitas_private.transition_demo_case(a,c,'planning',2);
+ perform civitas_private.transition_demo_case(a,c,'closed',3);
+ begin perform civitas_private.create_demo_appointment(a,c,'planning_review',slot+interval '1 day');raise exception 'Closed case changed';exception when serialization_failure then null;end;
+ select count(*) into n from civitas_private.demo_audit where owner_id=a and action in ('appointment.create','appointment.transition');
+ if n<>5 then raise exception 'Incorrect audit count %',n;end if;
+ begin perform civitas_private.create_demo_appointment(a,d,'planning_review',slot);raise exception 'rollback probe';exception when raise_exception then if sqlerrm<>'rollback probe' then raise;end if;end;
+ if jsonb_array_length(civitas_private.read_demo_appointments(a,d))<>1 then raise exception 'Record rollback failed';end if;
+ if (select count(*) from civitas_private.demo_audit where owner_id=a and action in ('appointment.create','appointment.transition'))<>5 then raise exception 'Audit rollback failed';end if;
+end $$;
+rollback;
