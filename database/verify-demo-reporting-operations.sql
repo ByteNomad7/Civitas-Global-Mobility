@@ -1,0 +1,47 @@
+begin;
+insert into auth.users(id) values ('00000000-0000-4000-8000-000000000001'),('00000000-0000-4000-8000-000000000002');
+insert into civitas_private.staff(user_id,role,active) values ('00000000-0000-4000-8000-000000000001','administrator',true),('00000000-0000-4000-8000-000000000002','administrator',true);
+do $$
+declare a uuid:='00000000-0000-4000-8000-000000000001'; b uuid:='00000000-0000-4000-8000-000000000002'; c uuid; d uuid; t uuid; p uuid; q uuid; v jsonb; today date:=(now() at time zone 'UTC')::date;
+begin
+ if has_function_privilege('authenticated','civitas_private.read_demo_report(uuid)','EXECUTE') or has_function_privilege('anon','civitas_private.reconcile_demo_notifications(uuid)','EXECUTE') then raise exception 'Browser grant'; end if;
+ c:=civitas_private.create_demo_case(a,civitas_private.create_demo_client(a),'BR');
+ d:=civitas_private.create_demo_case(b,civitas_private.create_demo_client(b),'MX');
+ t:=civitas_private.create_demo_task(a,c,'planning_review','high',today-1,'case_owner');
+ perform civitas_private.create_demo_task(a,c,'checklist_review','normal',today+7,'unassigned');
+ perform civitas_private.create_demo_task(a,c,'case_milestone','normal',today+8,'unassigned');
+ p:=civitas_private.create_demo_partner(a,'BR','translator');
+ q:=civitas_private.create_demo_partner(a,'BR','translator');
+ -- Test fixture only: simulate an aged completed demo review.
+ update civitas_private.demo_partners set status='demo_reviewed',updated_at=now()-interval '2160 hours' where id=q;
+ v:=civitas_private.reconcile_demo_notifications(a);
+ if v->>'created'<>'5' or v->>'resolved'<>'0' then raise exception 'Unexpected initial alerts %',v; end if;
+ v:=civitas_private.reconcile_demo_notifications(a);
+ if v->>'created'<>'0' or v->>'resolved'<>'0' then raise exception 'Reconciliation not idempotent %',v; end if;
+ if exists(select 1 from civitas_private.demo_notification_history where owner_id=b) then raise exception 'Foreign owner changed'; end if;
+ v:=civitas_private.read_demo_report(a);
+ if v#>>'{cases,total}'<>'1' or v#>>'{tasks,total}'<>'3' or v#>>'{tasks,activeOverdue}'<>'1' or v#>>'{partners,total}'<>'2' or v#>>'{notificationHistory,active}'<>'5' then raise exception 'Incorrect report %',v; end if;
+ v:=civitas_private.read_demo_report(b);
+ if v#>>'{tasks,total}'<>'0' or v#>>'{partners,total}'<>'0' then raise exception 'Foreign report leak'; end if;
+ perform civitas_private.initialize_demo_checklist(a,c);
+ perform civitas_private.update_demo_task(a,c,t,'in_progress','high',null,'case_owner',1);
+ perform civitas_private.transition_demo_partner(a,p,'demo_review',1);
+ perform civitas_private.transition_demo_partner(a,p,'suspended',2);
+ v:=civitas_private.reconcile_demo_notifications(a);
+ if v->>'created'<>'2' or v->>'resolved'<>'3' then raise exception 'Wrong reconciliation %',v; end if;
+ perform civitas_private.transition_demo_case(a,c,'review',1);
+ perform civitas_private.transition_demo_case(a,c,'planning',2);
+ perform civitas_private.transition_demo_case(a,c,'closed',3);
+ v:=civitas_private.reconcile_demo_notifications(a);
+ if v->>'created'<>'0' or v->>'resolved'<>'2' then raise exception 'Closed case alerts retained %',v; end if;
+ v:=civitas_private.read_demo_report(a);
+ if v#>>'{notificationHistory,total}'<>'7' or v#>>'{notificationHistory,resolved}'<>'5' or v#>>'{notificationHistory,active}'<>'2' or v#>>'{cases,active}'<>'0' or v->>'deliveryEnabled'<>'false' then raise exception 'Wrong historical report %',v; end if;
+ perform civitas_private.transition_demo_partner(a,p,'demo_review',3);
+ v:=civitas_private.reconcile_demo_notifications(a);
+ if v->>'created'<>'1' or v->>'resolved'<>'1' then raise exception 'Reopened notification lost %',v; end if;
+ begin perform civitas_private.reconcile_demo_notifications(b); raise exception 'rollback probe'; exception when raise_exception then if sqlerrm<>'rollback probe' then raise; end if; end;
+ if exists(select 1 from civitas_private.demo_notification_history where owner_id=b) then raise exception 'Rollback failed'; end if;
+ update civitas_private.staff set active=false where user_id=a;
+ begin perform civitas_private.read_demo_report(a); raise exception 'Inactive staff accepted'; exception when insufficient_privilege then null; end;
+end $$;
+rollback;
