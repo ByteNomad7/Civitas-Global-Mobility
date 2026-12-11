@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "mode": "synthetic-development",
+  "releaseEnabled": false,
+  "transport": "internal-command",
+  "screens": [
+    {
+      "page": "control.html",
+      "commands": [
+        "report.read",
+        "notifications.read",
+        "workspace.read"
+      ]
+    },
+    {
+      "page": "client.html",
+      "commands": [
+        "workspace.read",
+        "client.create",
+        "case.create",
+        "case.transition"
+      ],
+      "audience": "staff-only development harness; not a client authorization model"
+    },
+    {
+      "page": "documents.html",
+      "commands": [
+        "checklist.initialize",
+        "checklist.read",
+        "checklist.transition"
+      ]
+    },
+    {
+      "page": "workspace.html",
+      "commands": [
+        "task.create",
+        "task.read",
+        "task.update",
+        "timeline.read"
+      ],
+      "note": "Currently a navigation index; actual placement requires screen inspection"
+    },
+    {
+      "page": "partners.html",
+      "commands": [
+        "partner.create",
+        "partner.read",
+        "partner.link",
+        "partner.unlink",
+        "partner.case.read"
+      ]
+    },
+    {
+      "page": "compliance.html",
+      "commands": [
+        "partner.review",
+        "partner.transition"
+      ]
+    },
+    {
+      "page": "sign-in.html",
+      "commands": [],
+      "blocked": "Real identity provider integration"
+    },
+    {
+      "page": "security.html",
+      "commands": [],
+      "blocked": "Real session management"
+    }
+  ]
+}
