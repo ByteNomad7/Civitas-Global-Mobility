@@ -12,7 +12,7 @@ test('client workspace denies unconfigured adapters and staff or low assurance s
 });
 test('client workspace projects only safe owned synthetic fields',async()=>{
  const result=await make()({clientId:b,role:'administrator'});
- assert.equal(result.status,200);assert.deepEqual(result.cases,[{messages:[],appointments:[],timeline:[],id,destination:'BR',status:'review',checklist:[{code:'identity_requirements',status:'demo_checked'}],progress:{checked:1,total:1}}]);
+ assert.equal(result.status,200);assert.deepEqual(result.cases,[{budget:{currency:'USD',items:[],totalCents:0},messages:[],appointments:[],timeline:[],id,destination:'BR',status:'review',checklist:[{code:'identity_requirements',status:'demo_checked'}],progress:{checked:1,total:1}}]);
 });
 test('client workspace fails closed on mixed ownership and malformed data',async()=>{
  for(const cases of [[row,{...row,clientId:b}],[{...row,kind:'real'}],[{...row,checklist:[{code:'arbitrary',status:'pending'}]}],[{...row,id:'invalid'}]])assert.equal((await make(who,cases)({})).status,503);

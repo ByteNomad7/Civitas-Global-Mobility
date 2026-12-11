@@ -1,3 +1,4 @@
+import {categories} from './budget.mjs';
 import {messageTemplates} from './messages.mjs';
 // Explicitly separate customer read contract. No staff credential fallback or production route.
 // The resolver must return a trusted, active, verified synthetic client session.
@@ -38,7 +39,9 @@ export function createClientWorkspaceReader({resolveVerifiedClient,readOwnedWork
      if(m.caseId!==c.id||m.kind!=='synthetic'||!['staff','client'].includes(m.sender)||!messageTemplates[m.sender].includes(m.template)||typeof m.at!=='string'||!Number.isFinite(Date.parse(m.at)))return {ok:false,status:503};
      messages.push({sender:m.sender,template:m.template,at:m.at});
     }
-    cases.push({messages,appointments,timeline,id:c.id,destination:c.destination,status:c.status,checklist:checklist.map(x=>({code:x.code,status:x.status})),progress:{checked:checklist.filter(x=>x.status==='demo_checked').length,total:checklist.length}});
+    const budget=c.budget??{caseId:c.id,kind:'synthetic',currency:'USD',items:[],totalCents:0};
+    if(budget.caseId!==c.id||budget.kind!=='synthetic'||budget.currency!=='USD'||!Array.isArray(budget.items)||budget.items.length>categories.length||new Set(budget.items.map(i=>i.category)).size!==budget.items.length||budget.items.some(i=>!categories.includes(i.category)||!Number.isSafeInteger(i.estimateCents)||i.estimateCents<=0||i.estimateCents>100000000)||budget.totalCents!==budget.items.reduce((sum,i)=>sum+i.estimateCents,0))return {ok:false,status:503};
+    cases.push({budget:{currency:'USD',items:budget.items.map(i=>({category:i.category,estimateCents:i.estimateCents})),totalCents:budget.totalCents},messages,appointments,timeline,id:c.id,destination:c.destination,status:c.status,checklist:checklist.map(x=>({code:x.code,status:x.status})),progress:{checked:checklist.filter(x=>x.status==='demo_checked').length,total:checklist.length}});
    }
    return {ok:true,status:200,mode:'synthetic-client-readonly',cases};
   }catch{return {ok:false,status:503}}

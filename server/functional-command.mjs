@@ -1,6 +1,6 @@
 import {createDemoCaseService} from './case-management.mjs';
 import {json} from './http.mjs';
-const commands=new Set(['client.create','case.create','case.transition','workspace.read','checklist.initialize','checklist.read','checklist.transition','task.create','task.read','task.update','timeline.read','partner.create','partner.read','partner.review','partner.transition','partner.link','partner.unlink','partner.case.read','report.read','notifications.read','appointment.read','appointment.create','appointment.transition','message.read','message.send']);
+const commands=new Set(['client.create','case.create','case.transition','workspace.read','checklist.initialize','checklist.read','checklist.transition','task.create','task.read','task.update','timeline.read','partner.create','partner.read','partner.review','partner.transition','partner.link','partner.unlink','partner.case.read','report.read','notifications.read','appointment.read','appointment.create','appointment.transition','message.read','message.send','budget.read','budget.set']);
 // Internal development interface only. Never published by the Stitch preview build.
 export function createFunctionalCommandHandler({authorize,enabled=false,clock}={}){
  const service=createDemoCaseService({authorize,clock});
