@@ -52,6 +52,17 @@ try{
    await countRows('task-rows',1);await waitText('task-rows','Overdue');
    await choose('task-status','in_progress');await click('task-save');await waitText('task-rows','in_progress');
    await choose('task-status','completed');await click('task-save');await waitText('task-rows','completed');
+   // Exercise actual staff controls for all newly integrated modules.
+   await loc('appointment-date').fill(new Date(Date.now()+86400000).toISOString().slice(0,16));
+   await click('appointment-create');await waitText('appointment-list','requested');
+   await choose('appointment-next','scheduled');await click('appointment-update');await waitText('appointment-list','scheduled');
+   await choose('message-template','workspace_ready');await click('message-send');await waitText('message-list','workspace ready');
+   await choose('budget-category','travel');await loc('budget-amount').fill('1500.50');await click('budget-save');await waitText('budget-total','$1,500.50');
+   await choose('budget-category','housing');await loc('budget-amount').fill('2000');await click('budget-save');await waitText('budget-total','$3,500.50');
+   await choose('document-type','identity_document');await click('document-request');await waitText('document-list','requested');
+   for(const next of ['sample_received','in_review','demo_checked']){
+    await choose('document-next',next);await click('document-update');await waitText('document-list',next);
+   }
    await connect('partner-token','partner-connect','partner-status','Completed');
    await choose('partner-country','BR');await choose('partner-category','translator');await click('partner-create');
    await page.waitForFunction(()=>!document.getElementById('partner-transition').disabled);
@@ -77,6 +88,7 @@ try{
    await page.waitForFunction(()=>Array.from(document.querySelectorAll('#case-select option')).some(o=>o.selected&&o.textContent.endsWith('closed')));
    assert.equal(await loc('task-new').isDisabled(),true);
    assert.equal(await loc('check-init').isDisabled(),true);
+   for(const id of ['appointment-create','appointment-update','message-send','budget-save','document-request','document-update'])assert.equal(await loc(id).isDisabled(),true,id+' closed-case protection');
    const dimensions=await page.evaluate(()=>{
     const viewport=innerWidth,documentWidth=document.documentElement.scrollWidth;
     const offenders=[...document.querySelectorAll('body *')].filter(e=>{
