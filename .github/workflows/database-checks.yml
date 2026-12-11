@@ -3,11 +3,12 @@ on:
   push:
     branches:
       - 'phase-18-database-*'
+      - 'phase-21-database-*'
 permissions:
   contents: read
 jobs:
   database:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:16
@@ -45,3 +46,5 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f database/verify-demo-reporting-operations.sql
           psql -v ON_ERROR_STOP=1 -f database/demo-runtime-authorization.sql
           psql -v ON_ERROR_STOP=1 -f database/verify-demo-runtime-authorization.sql
+          psql -v ON_ERROR_STOP=1 -f database/demo-customer-modules.sql
+          psql -v ON_ERROR_STOP=1 -f database/verify-demo-customer-modules.sql
