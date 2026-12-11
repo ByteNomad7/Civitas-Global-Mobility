@@ -36,8 +36,17 @@ for name in ['index.html','screen-index.html','workspace.html']:
  p=dist/name
  s=p.read_text()
  nav='<section class="p-3 border rounded"><h2>Latest development review</h2><p>Private visual review of new staff and customer workflows.</p><a href="staff-review.html">Staff dashboard review</a> · <a href="customer-review.html">Customer workspace review</a></section>'
- assert '</body>' in s
- p.write_text(s.replace('</body>',nav+'</body>',1))
+ # HTML permits omitted closing body/html tags in the generated navigation indexes.
+ # Insert before an explicit closing tag when present, otherwise append within the
+ # implied body. Never silently omit the review navigation.
+ if re.search(r'</body\s*>',s,re.I):
+  s=re.sub(r'</body\s*>',lambda m:nav+m.group(0),s,count=1,flags=re.I)
+ elif re.search(r'</html\s*>',s,re.I):
+  s=re.sub(r'</html\s*>',lambda m:nav+m.group(0),s,count=1,flags=re.I)
+ else:
+  s+=nav
+ assert s.count(nav)==1,name
+ p.write_text(s)
 assert not (dist/'server').exists() and not (dist/'database').exists()
 assert not any(p.name in {'cases-local.js','partners-local.js','dashboard-local.js','client-local.js','client-shell-local.js'} for p in dist.rglob('*'))
 print('Private review ready: two new read-only screens; no runtime or credentials published.')
