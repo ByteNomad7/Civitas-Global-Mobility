@@ -1,0 +1,20 @@
+'use strict';
+const byId=id=>document.getElementById(id);
+const fields={entryRules:'Entry rules by nationality',newbornSpecificReview:'Newborn-specific parental eligibility',fees:'Government fees',processingTime:'Processing times',citizenshipAtBirthReview:'Citizenship at birth and exceptions',physicalPresence:'Residence maintenance and presence',legalReview:'Independent legal review'};
+const gates=['Entity and permitted activities','Trademark clearance','Local legal partners','Country legal review','Consumer contracts and insurance','Privacy and security assessment','Payment and deployment authorization'];
+let countries=[];
+const element=(tag,value,className)=>{const e=document.createElement(tag);e.textContent=value;if(className)e.className=className;return e};
+function safeLink(value){try{const u=new URL(value);return u.protocol==='https:'?u.href:null}catch{return null}}
+function render(){const q=byId('search').value.trim().toLowerCase(),f=byId('filter').value;
+ const subset=countries.filter(c=>(f==='all'||c.evidence===f)&&[c.code,c.name.en,c.name.fr].some(s=>s.toLowerCase().includes(q)));
+ const root=byId('records');root.replaceChildren();
+ for(const c of subset){const a=element('article','');a.append(element('h3',c.name.en+' / '+c.code),element('span',c.evidence==='official_pathway_found'?'Official pathway located':'Further research needed','state'),element('p',c.pathway.en),element('p','Publication blocked — independent approval required','muted'));
+ const url=safeLink(c.source.url);if(url){const link=element('a',c.source.title);link.href=url;link.rel='noopener noreferrer';a.append(link)}
+ a.append(element('p','Recorded source check: '+c.checked,'muted'));const ul=element('ul','');for(const [key,label] of Object.entries(fields))ul.append(element('li',label+': '+(c[key]==='pending'?'Pending':'Requires verification')));a.append(ul);root.append(a)}
+ if(!subset.length)root.append(element('p','No matching countries.'));
+ byId('status').textContent=subset.length+' of '+countries.length+' research records';
+}
+function metrics(){const items=[['Countries',countries.length],['Official pathways located',countries.filter(c=>c.evidence==='official_pathway_found').length],['Pending legal review',countries.filter(c=>c.legalReview==='pending').length],['Publication enabled',0]];byId('metrics').replaceChildren(...items.map(([label,count])=>{const a=element('div','','metric');a.append(element('strong',String(count)),element('span',label));return a}))}
+function download(){const payload={type:'research-checklist',publicationEnabled:false,records:countries.map(c=>({code:c.code,source:c.source,reviewRequirements:Object.keys(fields),publicationApproved:false})),launchGates:gates.map(name=>({name,status:'pending'}))};const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='civitas-research-checklist.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+async function init(){byId('gates').replaceChildren(...gates.map(g=>{const a=element('div','','gate');a.append(element('span',g),element('span','Pending','state'));return a}));try{const r=await fetch('intelligence.json',{credentials:'omit'});if(!r.ok)throw Error('HTTP '+r.status);const data=await r.json();if(!Array.isArray(data)||!data.every(c=>typeof c.code==='string'&&typeof c.name?.en==='string'&&typeof c.name?.fr==='string'&&typeof c.pathway?.en==='string'&&typeof c.source?.url==='string'&&typeof c.source?.title==='string'))throw Error('Invalid data');countries=data;metrics();render();byId('export').disabled=false;byId('export').addEventListener('click',download);byId('search').addEventListener('input',render);byId('filter').addEventListener('change',render)}catch{byId('status').textContent='Unable to load research data. Serve this directory over HTTP and verify intelligence.json.'}}
+init();
