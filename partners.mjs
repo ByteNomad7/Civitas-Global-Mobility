@@ -1,0 +1,5 @@
+import {requirements,slots,filterSlots,referralDecision} from './partner-model.mjs';
+const $=id=>document.getElementById(id);
+function el(tag,value,cls){const node=document.createElement(tag);node.textContent=value;if(cls)node.className=cls;return node}
+function render(){const rows=filterSlots(slots,$('country').value,$('category').value);$('records').replaceChildren(...rows.map(r=>{const a=el('article','');a.append(el('h3',r.category),el('p',r.country),el('span','Research slot — not a real provider','state'),el('p',referralDecision().reason,'muted'));return a}));if(!rows.length)$('records').append(el('p','No matching research slots'))}
+$('metrics').replaceChildren(...[['Research slots',slots.length],['Verified providers',0],['Authorized referrals',0]].map(([label,n])=>{const a=el('div','','metric');a.append(el('strong',String(n)),el('span',label));return a}));$('standards').replaceChildren(...requirements.map(r=>el('li',r.replaceAll('_',' '))));$('country').addEventListener('change',render);$('category').addEventListener('change',render);render();
