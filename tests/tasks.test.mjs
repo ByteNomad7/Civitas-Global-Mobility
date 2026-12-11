@@ -24,7 +24,7 @@ test('task lifecycle, deadline calculation, versioning and timeline isolation',a
  assert.equal((await change(a,'pending',3)).status,409);
  assert.deepEqual((await run(a,'task.read',{caseId})).summary,{total:1,completed:1,overdue:0});
  assert.deepEqual((await run(a,'timeline.read',{caseId})).events.map(e=>e.action),['case.create','task.create','task.update','task.update']);
- assert.equal((await run(a,'timeline.read',{otherId})).events.length,1);
+ assert.equal((await run(a,'timeline.read',{caseId:otherId})).events.length,1);
  assert.equal((await run(actor('b'),'timeline.read',{caseId})).status,404);
  const view=await run(a,'task.read',{caseId});view.items[0].status='pending';
  assert.equal((await run(a,'task.read',{caseId})).items[0].status,'completed');
