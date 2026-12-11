@@ -1,0 +1,4 @@
+# Phase 19 corrective checkpoint
+Run 48823098031 passed desktop 1440, tablet 768 and mobile 390 viewport browser tests with matching document widths and no overflow offenders. The previous mobile width was 422 at a 390 viewport.
+All six image probes redirected to lh3.google.com; explicitly permit that exact HTTPS hostname in the bounded probe, keeping the numbered googleusercontent image-host restriction, redirect limit and no credentials. No images recovered or saved yet.
+Nine staff-only workflow shortcuts now link to actual controls in the derived Control dashboard. Build validates each target and browser acceptance clicks each shortcut. The original 44 missing-section references in the static navigation review remain unavailable: client-facing screens need their own authorization model and missing appointment/message/settings/finance features must not be simulated as implemented. No original archive or release build changed. No deployment.

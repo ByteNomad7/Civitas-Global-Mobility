@@ -24,6 +24,14 @@ try{
   async function countRows(id,n){await page.waitForFunction(({id,n})=>document.querySelectorAll('#'+id+' tr').length===n,{id,n},{timeout:10000})}
   try{
    await page.goto(local.origin+'/control.html',{waitUntil:'domcontentloaded'});
+   const shortcutLinks=await page.locator('#local-workflow-navigation a').all();
+   assert.equal(shortcutLinks.length,9);
+   for(const link of shortcutLinks){
+    const href=await link.getAttribute('href');
+    assert.equal(await page.locator(href).count(),1);
+    await link.click();
+    assert.equal(new URL(page.url()).hash,href);
+   }
    await loc('local-token').fill('invalid');await click('dashboard-load');await waitText('dashboard-status','Unable to load');
    await connect('local-token','dashboard-load','dashboard-status','Synthetic workspace loaded');
    await connect('case-token','case-connect','case-operation-status','Completed');

@@ -54,6 +54,9 @@ for anchor in ['clients','cases']:
 replace('Create test records</a>','Developer harness</a> <a href="#local-case-management" class="underline">Manage synthetic cases</a>')
 # Extend local dashboard only; retain original visual structure and approved archive.
 panel=(root/'functional-dev/cases-panel.html').read_text()+(root/'functional-dev/partners-panel.html').read_text()
+# Staff-only shortcuts to actual implemented controls. Never grant client-portal access.
+shortcuts='<nav id="local-workflow-navigation" aria-label="Synthetic staff workflows" class="p-3 flex flex-wrap gap-3"><a class="underline" href="#local-case-management">Clients and cases</a><a class="underline" href="#case-destination">Destination selection</a><a class="underline" href="#case-next-status">Case lifecycle</a><a class="underline" href="#local-case-timeline">Case timeline</a><a class="underline" href="#local-work-management">Preparation checklist</a><a class="underline" href="#task-rows">Case tasks</a><a class="underline" href="#local-partner-management">Professional directory</a><a class="underline" href="#partner-checks">Credential review</a><a class="underline" href="#partner-links">Case associations</a></nav>'
+panel=shortcuts+panel
 replace('</body>',panel+'<script src="assets/cases-local.js" defer></script><script src="assets/partners-local.js" defer></script></body>')
 # Route partner and compliance navigation to synthetic staff controls.
 html=html.replace('href="partners.html"','href="#local-partner-management"').replace('href="compliance.html"','href="#local-partner-management"')
@@ -68,4 +71,17 @@ shutil.copyfile(root/'functional-dev/dashboard-local.js',out/'assets/dashboard-l
 shutil.copyfile(root/'functional-dev/cases-local.js',out/'assets/cases-local.js')
 shutil.copyfile(root/'functional-dev/partners-local.js',out/'assets/partners-local.js')
 shutil.copyfile(root/'functional-dev/local-responsive.css',out/'assets/local-responsive.css')
+from html.parser import HTMLParser
+class WorkflowLinks(HTMLParser):
+ def __init__(self):
+  super().__init__();self.ids=set();self.links=[];self.in_nav=False
+ def handle_starttag(self,tag,attrs):
+  a=dict(attrs)
+  if a.get('id'):self.ids.add(a['id'])
+  if tag=='nav' and a.get('id')=='local-workflow-navigation':self.in_nav=True
+  if self.in_nav and tag=='a':self.links.append(a.get('href',''))
+ def handle_endtag(self,tag):
+  if tag=='nav':self.in_nav=False
+check=WorkflowLinks();check.feed(html)
+assert len(check.links)==9 and all(h.startswith('#') and h[1:] in check.ids for h in check.links),check.links
 print('Local dashboard, case and partner management prepared; approved dist unchanged')

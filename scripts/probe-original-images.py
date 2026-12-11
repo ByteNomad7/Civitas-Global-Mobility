@@ -17,7 +17,7 @@ class SafeImageRedirect(HTTPRedirectHandler):
  max_repeats=1
  def redirect_request(self,req,fp,code,msg,headers,newurl):
   u=urlsplit(newurl)
-  if u.scheme!='https' or u.username or u.password or u.port not in (None,443) or not re.fullmatch(r'lh[0-9]+\.googleusercontent\.com',u.hostname or ''):
+  if u.scheme!='https' or u.username or u.password or u.port not in (None,443) or not (u.hostname=='lh3.google.com' or re.fullmatch(r'lh[0-9]+\.googleusercontent\.com',u.hostname or '')):
    return None
   return super().redirect_request(req,fp,code,msg,headers,newurl)
 def probe(url):
