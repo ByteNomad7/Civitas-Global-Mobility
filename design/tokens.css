@@ -1,0 +1,20 @@
+:root {
+  --civitas-navy:#112331;
+  --civitas-navy-secondary:#203645;
+  --civitas-gold:#CFB781;
+  --civitas-ivory:#F8F7F3;
+  --civitas-text:#17252E;
+  --civitas-muted:#53616B;
+  --civitas-border:#D7DAD8;
+  --civitas-surface:#FFFFFF;
+  --civitas-focus:#245B85;
+  --civitas-space-1:4px;
+  --civitas-space-2:8px;
+  --civitas-space-3:12px;
+  --civitas-space-4:16px;
+  --civitas-space-6:24px;
+  --civitas-space-8:32px;
+  --civitas-radius:6px;
+  --civitas-font-heading:Georgia,serif;
+  --civitas-font-body:system-ui,sans-serif;
+}
