@@ -69,7 +69,11 @@ with ZipFile(ARCHIVE) as z:
         dest.write_bytes(z.read(name))
 for page in PAGES:
     html = (DIST / page).read_text(encoding="utf-8")
-    assert "noindex" in html and "form-action 'none'" in html and "connect-src 'none'" in html
+    # The two generated navigation indexes are not Stitch screens.
+    if page in {"screen-index.html", "workspace.html"}:
+        html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="form-action \'none\'; connect-src \'none\'; object-src \'none\'; base-uri \'none\'"><meta name="referrer" content="no-referrer">', 1)
+        (DIST / page).write_text(html, encoding="utf-8")
+    assert "noindex" in html and "form-action 'none'" in html and "connect-src 'none'" in html, page
     CheckPage().feed(html)
 assert (DIST / "robots.txt").read_text().strip() == "User-agent: *\nDisallow: /"
 for script in (DIST / "assets").glob("*.js"):

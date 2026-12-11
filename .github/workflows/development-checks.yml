@@ -25,6 +25,5 @@ jobs:
         if: success()
         run: |
           echo 'LOCKFILE_BEGIN'
-          base64 -w0 package-lock.json
-          echo
+          cat package-lock.json
           echo 'LOCKFILE_END'
