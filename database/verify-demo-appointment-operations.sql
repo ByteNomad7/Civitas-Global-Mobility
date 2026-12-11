@@ -3,7 +3,7 @@ insert into auth.users(id) values ('00000000-0000-4000-8000-000000000001'),('000
 insert into civitas_private.staff(user_id,role,active) values ('00000000-0000-4000-8000-000000000001','administrator',true),('00000000-0000-4000-8000-000000000002','administrator',true);
 insert into auth.sessions(id,user_id,not_after) values ('10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000001',now()+interval '1 hour');
 select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8000-000000000001","aal":"aal2","session_id":"10000000-0000-4000-8000-000000000001"}',true);
-do $ declare a uuid:='00000000-0000-4000-8000-000000000001';b uuid:='00000000-0000-4000-8000-000000000002';c uuid;d uuid;i uuid;j uuid;slot timestamptz:=date_trunc('milliseconds',clock_timestamp()+interval '1 day');n integer;
+do $$ declare a uuid:='00000000-0000-4000-8000-000000000001';b uuid:='00000000-0000-4000-8000-000000000002';c uuid;d uuid;i uuid;j uuid;slot timestamptz:=date_trunc('milliseconds',clock_timestamp()+interval '1 day');n integer;
 begin
  c:=civitas_private.create_demo_case(a,civitas_private.create_demo_client(a),'BR');
  d:=civitas_private.create_demo_case(a,civitas_private.create_demo_client(a),'MX');
