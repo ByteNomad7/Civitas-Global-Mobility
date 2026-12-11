@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "locales": [
+    "en",
+    "fr"
+  ],
+  "routes": [
+    {
+      "id": "home",
+      "path": "/",
+      "audience": "public",
+      "preview": "index.html"
+    },
+    {
+      "id": "destinations",
+      "path": "/destinations",
+      "audience": "public"
+    },
+    {
+      "id": "destination",
+      "path": "/destinations/[country]",
+      "audience": "public"
+    },
+    {
+      "id": "services",
+      "path": "/services",
+      "audience": "public"
+    },
+    {
+      "id": "about",
+      "path": "/about",
+      "audience": "public"
+    },
+    {
+      "id": "insights",
+      "path": "/insights",
+      "audience": "public"
+    },
+    {
+      "id": "faq",
+      "path": "/faq",
+      "audience": "public"
+    },
+    {
+      "id": "contact",
+      "path": "/contact",
+      "audience": "public",
+      "submission": false
+    },
+    {
+      "id": "privacy",
+      "path": "/privacy",
+      "audience": "public"
+    },
+    {
+      "id": "terms",
+      "path": "/terms",
+      "audience": "public"
+    },
+    {
+      "id": "signin",
+      "path": "/sign-in",
+      "audience": "public",
+      "enabled": false
+    },
+    {
+      "id": "client",
+      "path": "/client",
+      "audience": "client",
+      "preview": "client.html",
+      "enabled": false
+    },
+    {
+      "id": "control",
+      "path": "/control",
+      "audience": "staff",
+      "preview": "control.html",
+      "enabled": false
+    },
+    {
+      "id": "partners",
+      "path": "/control/partners",
+      "audience": "staff",
+      "preview": "partners.html",
+      "enabled": false
+    },
+    {
+      "id": "intelligence",
+      "path": "/control/intelligence",
+      "audience": "staff",
+      "enabled": false
+    }
+  ],
+  "countries": [
+    "brazil",
+    "mexico",
+    "uruguay",
+    "costa-rica"
+  ],
+  "commercialEnabled": false
+}
