@@ -13,7 +13,7 @@ export async function startLocalFunctional({port=0,dashboardRoot=null}={}){
  const dashboardAssets=new Map();
  if(dashboardRoot){
   const root=new URL(dashboardRoot);
-  for(const name of ['control.html','assets/style-5b11b19fb3afeb33.css','assets/tailwind.css','assets/control.js','assets/preview-controls.js','assets/dashboard-local.js','assets/cases-local.js','assets/partners-local.js','assets/local-responsive.css','client-local.html','assets/client-local.js','client-stitch-local.html','assets/client-stitch-local.css','assets/client-shell-local.js',...(await readdir(new URL('assets/',root))).filter(n=>/^style-[a-f0-9]+\.css$/.test(n)).map(n=>'assets/'+n)]){
+  for(const name of ['control.html','assets/style-5b11b19fb3afeb33.css','assets/tailwind.css','assets/control.js','assets/preview-controls.js','assets/dashboard-local.js','assets/cases-local.js','assets/partners-local.js','assets/local-responsive.css','client-local.html','assets/client-local.js','assets/client-i18n.js','client-stitch-local.html','assets/client-stitch-local.css','assets/client-shell-local.js',...(await readdir(new URL('assets/',root))).filter(n=>/^style-[a-f0-9]+\.css$/.test(n)).map(n=>'assets/'+n)]){
    const file=new URL(name,root);
    const type=name.endsWith('.html')?'text/html; charset=utf-8':name.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8';
    dashboardAssets.set('/'+name,[file,type]);

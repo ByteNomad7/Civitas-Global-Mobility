@@ -48,5 +48,5 @@ for name in ['index.html','screen-index.html','workspace.html']:
  assert s.count(nav)==1,name
  p.write_text(s)
 assert not (dist/'server').exists() and not (dist/'database').exists()
-assert not any(p.name in {'cases-local.js','partners-local.js','dashboard-local.js','client-local.js','client-shell-local.js'} for p in dist.rglob('*'))
+assert not any(p.name in {'cases-local.js','partners-local.js','dashboard-local.js','client-local.js','client-shell-local.js','client-i18n.js'} for p in dist.rglob('*'))
 print('Private review ready: two new read-only screens; no runtime or credentials published.')

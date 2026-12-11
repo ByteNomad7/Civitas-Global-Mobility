@@ -88,6 +88,7 @@ print('Local dashboard, case and partner management prepared; approved dist unch
 
 shutil.copyfile(root/'functional-dev/client-local.html',out/'client-local.html')
 shutil.copyfile(root/'functional-dev/client-local.js',out/'assets/client-local.js')
+shutil.copyfile(root/'functional-dev/client-i18n.js',out/'assets/client-i18n.js')
 
 # Derive a client view using the actual approved shell, not the staff shell.
 # Replace the original fictional main content with the verified read-only panel.
@@ -119,7 +120,7 @@ client=client.replace("connect-src 'none'","connect-src 'self'")
 # Use only the shared approved CSS and the explicit local client script. Original page
 # scripts manipulate removed sample elements; they are not executed in this derivative.
 client=re.sub(r'<script\b[^>]*>.*?</script\s*>','',client,flags=re.S|re.I)
-client=client.replace('</head>','<link rel="stylesheet" href="assets/client-stitch-local.css"><script src="assets/client-local.js" defer></script><script src="assets/client-shell-local.js" defer></script></head>',1)
+client=client.replace('</head>','<link rel="stylesheet" href="assets/client-stitch-local.css"><script src="assets/client-i18n.js" defer></script><script src="assets/client-local.js" defer></script><script src="assets/client-shell-local.js" defer></script></head>',1)
 targets={'#destination':'#client-destination','#journey':'#client-journey','#checklist':'#client-checklist','#timeline':'#client-timeline','#appointments':'#client-appointments','#messages':'#client-messages','budget.html':'#client-budget','#budget':'#client-budget','#settings':'#client-settings','documents.html':'#client-documents','#documents':'#client-documents'}
 def client_link(m):
  old=m.group(2)
