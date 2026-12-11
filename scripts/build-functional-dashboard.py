@@ -100,15 +100,15 @@ class ClientMain(HTMLParser):
   super().__init__();self.source=source;self.lines=source.splitlines(keepends=True);self.offsets=[0]
   for line in self.lines:self.offsets.append(self.offsets[-1]+len(line))
   self.start=None;self.end=None;self.depth=0
- def offset(self):
+ def source_offset(self):
   l,c=self.getpos();return self.offsets[l-1]+c
  def handle_starttag(self,tag,attrs):
   if tag=='main':
    assert self.start is None
-   self.start=self.offset()+len(self.get_starttag_text());self.depth+=1
+   self.start=self.source_offset()+len(self.get_starttag_text());self.depth+=1
  def handle_endtag(self,tag):
   if tag=='main':
-   assert self.depth==1;self.end=self.offset();self.depth-=1
+   assert self.depth==1;self.end=self.source_offset();self.depth-=1
 parser=ClientMain(client);parser.feed(client)
 assert parser.start is not None and parser.end is not None
 harness=(root/'functional-dev/client-local.html').read_text()

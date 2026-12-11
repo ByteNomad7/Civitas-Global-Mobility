@@ -1,0 +1,1 @@
+Run 48824501813 failed before browser tests because ClientMain.offset collided with HTMLParser's integer offset attribute. Renamed method source_offset; preserve all verification gates. Previous 6 browser environments passed at 9b9ae73; derived client shell still requires acceptance. All original images redirect to account authentication; obtain original exports. No deployment.
