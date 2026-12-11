@@ -1,0 +1,37 @@
+begin;
+insert into auth.users(id) values ('00000000-0000-4000-8000-000000000001'),('00000000-0000-4000-8000-000000000002');
+insert into civitas_private.staff(user_id,role,active) values ('00000000-0000-4000-8000-000000000001','administrator',true),('00000000-0000-4000-8000-000000000002','administrator',true);
+do $$
+declare a uuid:='00000000-0000-4000-8000-000000000001'; b uuid:='00000000-0000-4000-8000-000000000002'; c uuid; d uuid; t uuid; n integer;
+begin
+ c:=civitas_private.create_demo_case(a,civitas_private.create_demo_client(a),'BR');
+ d:=civitas_private.create_demo_case(a,civitas_private.create_demo_client(a),'MX');
+ if has_function_privilege('authenticated','civitas_private.initialize_demo_checklist(uuid,uuid)','EXECUTE') or has_function_privilege('anon','civitas_private.create_demo_task(uuid,uuid,text,text,date,text)','EXECUTE') then raise exception 'Browser grant'; end if;
+ begin perform civitas_private.initialize_demo_checklist(b,c); raise exception 'Foreign owner'; exception when no_data_found then null; end;
+ if civitas_private.initialize_demo_checklist(a,c)<>5 then raise exception 'Incorrect template'; end if;
+ begin perform civitas_private.initialize_demo_checklist(a,c); raise exception 'Duplicate template'; exception when serialization_failure then null; end;
+ begin perform civitas_private.transition_demo_checklist(a,c,'identity_requirements','demo_checked',1); raise exception 'Skipped review'; exception when serialization_failure then null; end;
+ if civitas_private.transition_demo_checklist(a,c,'identity_requirements','in_review',1)<>2 then raise exception 'Version'; end if;
+ begin perform civitas_private.transition_demo_checklist(a,c,'identity_requirements','demo_checked',1); raise exception 'Stale checklist'; exception when serialization_failure then null; end;
+ if civitas_private.transition_demo_checklist(a,c,'identity_requirements','demo_checked',2)<>3 then raise exception 'Version'; end if;
+ t:=civitas_private.create_demo_task(a,c,'planning_review','high',date '2026-12-20','case_owner');
+ begin perform civitas_private.create_demo_task(a,c,'planning_review','invalid',null,'case_owner'); raise exception 'Invalid priority'; exception when invalid_parameter_value then null; end;
+ begin perform civitas_private.update_demo_task(a,d,t,'in_progress','high',null,'case_owner',1); raise exception 'Wrong case'; exception when no_data_found then null; end;
+ begin perform civitas_private.update_demo_task(b,c,t,'in_progress','high',null,'case_owner',1); raise exception 'Wrong owner'; exception when no_data_found then null; end;
+ begin perform civitas_private.update_demo_task(a,c,t,'completed','high',null,'case_owner',1); raise exception 'Skipped task state'; exception when serialization_failure then null; end;
+ if civitas_private.update_demo_task(a,c,t,'in_progress','normal',null,'demo_reviewer',1)<>2 then raise exception 'Version'; end if;
+ begin perform civitas_private.update_demo_task(a,c,t,'completed','normal',null,'demo_reviewer',1); raise exception 'Stale task'; exception when serialization_failure then null; end;
+ if civitas_private.update_demo_task(a,c,t,'completed','normal',null,'demo_reviewer',2)<>3 then raise exception 'Version'; end if;
+ begin perform civitas_private.update_demo_task(a,c,t,'pending','normal',null,'demo_reviewer',3); raise exception 'Terminal task reopened'; exception when serialization_failure then null; end;
+ perform civitas_private.transition_demo_case(a,c,'review',1);
+ perform civitas_private.transition_demo_case(a,c,'planning',2);
+ perform civitas_private.transition_demo_case(a,c,'closed',3);
+ begin perform civitas_private.create_demo_task(a,c,'planning_review','normal',null,'unassigned'); raise exception 'Closed case modified'; exception when serialization_failure then null; end;
+ begin perform civitas_private.transition_demo_checklist(a,c,'identity_requirements','in_review',3); raise exception 'Closed checklist modified'; exception when serialization_failure then null; end;
+ select count(*) into n from civitas_private.demo_audit where owner_id=a and action in ('checklist.initialize','checklist.transition','task.create','task.update');
+ if n<>6 then raise exception 'Incorrect audit count %',n; end if;
+ begin perform civitas_private.initialize_demo_checklist(a,d); raise exception 'rollback probe'; exception when raise_exception then if sqlerrm<>'rollback probe' then raise; end if; end;
+ if exists(select 1 from civitas_private.demo_checklists where case_id=d) then raise exception 'Rollback failed'; end if;
+ if exists(select 1 from civitas_private.demo_audit where case_id=d and action='checklist.initialize') then raise exception 'Audit rollback failed'; end if;
+end $$;
+rollback;
