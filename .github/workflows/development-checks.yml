@@ -14,16 +14,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: |
-          if test -f package-lock.json; then
-            npm ci --ignore-scripts --no-audit --no-fund
-          else
-            npm install --ignore-scripts --no-audit --no-fund
-          fi
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run build
-      - name: Capture lockfile for reproducible release
-        if: success()
-        run: |
-          echo 'LOCKFILE_BEGIN'
-          cat package-lock.json
-          echo 'LOCKFILE_END'
