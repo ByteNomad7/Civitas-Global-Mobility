@@ -69,7 +69,14 @@ try{
    await page.waitForFunction(()=>Array.from(document.querySelectorAll('#case-select option')).some(o=>o.selected&&o.textContent.endsWith('closed')));
    assert.equal(await loc('task-new').isDisabled(),true);
    assert.equal(await loc('check-init').isDisabled(),true);
-   const dimensions=await page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth}));
+   const dimensions=await page.evaluate(()=>{
+    const viewport=innerWidth,documentWidth=document.documentElement.scrollWidth;
+    const offenders=[...document.querySelectorAll('body *')].filter(e=>{
+     if(e.closest('.overflow-x-auto'))return false;
+     const r=e.getBoundingClientRect();return r.width>0&&r.right>viewport+2;
+    }).slice(0,20).map(e=>({tag:e.tagName,id:e.id,classes:typeof e.className==='string'?e.className.slice(0,180):'',right:Math.round(e.getBoundingClientRect().right)}));
+    return {viewport,document:documentWidth,offenders};
+   });
    await page.screenshot({path:'browser-evidence/'+size.name+'.png',fullPage:true});
    assert.deepEqual(errors,[],'Unhandled JavaScript errors');
    assert.deepEqual(failed,[],'Local server errors');

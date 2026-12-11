@@ -18,7 +18,7 @@ def replace(old,new):
  assert html.count(old)==1,old
  html=html.replace(old,new,1)
 replace("connect-src 'none'","connect-src 'self'")
-replace('</head>','<script src="assets/dashboard-local.js" defer></script></head>')
+replace('</head>','<link rel="stylesheet" href="assets/local-responsive.css"><script src="assets/dashboard-local.js" defer></script></head>')
 replace('All client records, financial totals, and audit entries below are synthetic demonstration data. Live data writes are disabled pending compliance approval.','Local synthetic records only. No real authentication, financial activity or professional verification. <label for="local-token">Local access token</label> <input id="local-token" type="password" autocomplete="off" class="border rounded p-2"> <button id="dashboard-load" type="button" class="border rounded p-2">Connect / refresh</button> <a href="/" class="underline">Create test records</a> <span id="dashboard-status" role="status" aria-live="polite">Not connected</span>')
 for label,metric in [('Active Demo Cases','cases'),('Legal Review Queue','legal'),('Verified Sources','sources'),('Partner Applications','partners')]:
  pattern=r'('+re.escape(label)+r'</span>\s*<span)([^>]*>)[^<]*(</span>)'
@@ -67,4 +67,5 @@ for name in ['assets/style-5b11b19fb3afeb33.css','assets/tailwind.css','assets/c
 shutil.copyfile(root/'functional-dev/dashboard-local.js',out/'assets/dashboard-local.js')
 shutil.copyfile(root/'functional-dev/cases-local.js',out/'assets/cases-local.js')
 shutil.copyfile(root/'functional-dev/partners-local.js',out/'assets/partners-local.js')
+shutil.copyfile(root/'functional-dev/local-responsive.css',out/'assets/local-responsive.css')
 print('Local dashboard, case and partner management prepared; approved dist unchanged')

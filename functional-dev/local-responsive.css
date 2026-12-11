@@ -1,0 +1,14 @@
+/* Local development overrides only. Keep tables scrollable inside their own wrappers.
+   Do not mask document overflow with overflow-x:hidden. */
+@media(max-width:767px){
+ main, main > *, main section, main article, main header, main .grid > *, main .flex > *{min-width:0;max-width:100%}
+ #local-case-management,#local-work-management,#local-partner-management{box-sizing:border-box;min-width:0;max-width:100%;width:100%;padding:12px;overflow-wrap:anywhere}
+ #local-case-management .flex,#local-partner-management .flex{min-width:0;max-width:100%;flex-wrap:wrap}
+ #local-case-management input,#local-case-management select,#local-case-management button,#local-partner-management input,#local-partner-management select,#local-partner-management button,#local-token,#dashboard-load{box-sizing:border-box;min-width:0;max-width:100%;white-space:normal}
+ #local-case-management select,#local-partner-management select{width:100%}
+ #local-case-management .overflow-x-auto,#local-partner-management .overflow-x-auto,main .overflow-x-auto{min-width:0;max-width:100%;overflow-x:auto}
+ #dashboard-activity,#local-case-timeline,#partner-links{overflow-wrap:anywhere}
+ main .grid{min-width:0}
+ main .grid > *{min-width:0}
+ header .flex{min-width:0;flex-wrap:wrap}
+}
