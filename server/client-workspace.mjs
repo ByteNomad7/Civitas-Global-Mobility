@@ -16,7 +16,17 @@ export function createClientWorkspaceReader({resolveVerifiedClient,readOwnedWork
     const checklist=Array.isArray(c.checklist)?c.checklist:[];
     const allowed=['identity_requirements','entry_requirements','civil_record_requirements','professional_review','travel_preparation'];
     if(checklist.length>5||new Set(checklist.map(x=>x.code)).size!==checklist.length||checklist.some(x=>!allowed.includes(x.code)||!['pending','in_review','demo_checked'].includes(x.status)))return {ok:false,status:503};
-    cases.push({id:c.id,destination:c.destination,status:c.status,checklist:checklist.map(x=>({code:x.code,status:x.status})),progress:{checked:checklist.filter(x=>x.status==='demo_checked').length,total:checklist.length}});
+    // Only public milestone types; never disclose raw staff audit records, actors or entity IDs.
+    const labels={'case.create':'Case opened','case.transition':'Case stage updated','checklist.initialize':'Preparation checklist created','checklist.transition':'Preparation requirement updated'};
+    const timeline=[];
+    for(const event of c.events??[]){
+     if(event.caseId!==c.id)return {ok:false,status:503};
+     if(!Object.hasOwn(labels,event.action))continue;
+     if(typeof event.at!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(event.at)||!Number.isFinite(Date.parse(event.at)))return {ok:false,status:503};
+     timeline.push({label:labels[event.action],at:event.at});
+    }
+    timeline.sort((a,b)=>a.at.localeCompare(b.at));
+    cases.push({timeline,id:c.id,destination:c.destination,status:c.status,checklist:checklist.map(x=>({code:x.code,status:x.status})),progress:{checked:checklist.filter(x=>x.status==='demo_checked').length,total:checklist.length}});
    }
    return {ok:true,status:200,mode:'synthetic-client-readonly',cases};
   }catch{return {ok:false,status:503}}

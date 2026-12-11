@@ -14,7 +14,7 @@ test('local client sessions are read only, scoped, and distinct from staff crede
  assert.equal((await get(local.credential)).status,401);
  assert.equal((await call('workspace.read',{},token)).status,401);
  const response=await get(token);assert.equal(response.status,200);
- const data=await response.json();assert.equal(data.cases.length,1);assert.equal(data.cases[0].id,ca.id);assert.equal(data.cases[0].checklist.length,5);assert.equal(Object.hasOwn(data.cases[0],'clientId'),false);
+ const data=await response.json();assert.equal(data.cases.length,1);assert.equal(data.cases[0].id,ca.id);assert.equal(data.cases[0].checklist.length,5);assert.deepEqual(data.cases[0].timeline.map(e=>e.label).sort(),['Case opened','Preparation checklist created'].sort());assert.equal(Object.hasOwn(data.cases[0],'clientId'),false);
  assert.equal((await fetch(local.origin+'/client-workspace',{method:'POST',headers:{authorization:'Bearer '+token}})).status,405);
  await assert.rejects(local.issueClientSession('unknown'));
  }finally{await local.close()}

@@ -12,8 +12,17 @@ test('client workspace denies unconfigured adapters and staff or low assurance s
 });
 test('client workspace projects only safe owned synthetic fields',async()=>{
  const result=await make()({clientId:b,role:'administrator'});
- assert.equal(result.status,200);assert.deepEqual(result.cases,[{id,destination:'BR',status:'review',checklist:[{code:'identity_requirements',status:'demo_checked'}],progress:{checked:1,total:1}}]);
+ assert.equal(result.status,200);assert.deepEqual(result.cases,[{timeline:[],id,destination:'BR',status:'review',checklist:[{code:'identity_requirements',status:'demo_checked'}],progress:{checked:1,total:1}}]);
 });
 test('client workspace fails closed on mixed ownership and malformed data',async()=>{
  for(const cases of [[row,{...row,clientId:b}],[{...row,kind:'real'}],[{...row,checklist:[{code:'arbitrary',status:'pending'}]}],[{...row,id:'invalid'}]])assert.equal((await make(who,cases)({})).status,503);
+});
+
+test('customer timeline permits only owned public milestones, strips internal event fields',async()=>{
+ const at='2026-01-01T10:00:00.000Z';
+ const event={caseId:id,action:'case.create',at,owner:'staff',id:'internal'};
+ const result=await make(who,[{...row,events:[event,{...event,action:'task.create'},{...event,action:'partner.link'}]}])({});
+ assert.deepEqual(result.cases[0].timeline,[{label:'Case opened',at}]);
+ assert.equal((await make(who,[{...row,events:[{...event,caseId:b}]}])({})).status,503);
+ assert.equal((await make(who,[{...row,events:[{...event,at:'invalid'}]}])({})).status,503);
 });
