@@ -7,7 +7,16 @@ import {readFile} from 'node:fs/promises';
 const same=(a,b)=>typeof a==='string'&&Buffer.byteLength(a)===Buffer.byteLength(b)&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
 const security={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"};
 const assets=new Map([['/',['../functional-dev/index.html','text/html; charset=utf-8']],['/app.js',['../functional-dev/app.js','text/javascript; charset=utf-8']],['/style.css',['../functional-dev/style.css','text/css; charset=utf-8']]]);
-export async function startLocalFunctional({port=0}={}){
+export async function startLocalFunctional({port=0,dashboardRoot=null}={}){
+ const dashboardAssets=new Map();
+ if(dashboardRoot){
+  const root=new URL(dashboardRoot);
+  for(const name of ['control.html','assets/style-5b11b19fb3afeb33.css','assets/tailwind.css','assets/control.js','assets/preview-controls.js','assets/dashboard-local.js']){
+   const file=new URL(name,root);
+   const type=name.endsWith('.html')?'text/html; charset=utf-8':name.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8';
+   dashboardAssets.set('/'+name,[file,type]);
+  }
+ }
  const credential=randomBytes(32).toString('hex');
  const authorize=createAccessGuard({resolveVerifiedStaff:async req=>same(req.headers.get('authorization'),'Bearer '+credential)?{userId:'local-synthetic-operator',role:'administrator',active:true,sessionValid:true,aal:'aal2'}:null});
  const handler=createFunctionalCommandHandler({enabled:true,authorize});
@@ -24,8 +33,12 @@ export async function startLocalFunctional({port=0}={}){
     const response=await handler(request);
     return finish(response.status,await response.text(),'application/json; charset=utf-8');
    }
-   if(req.method!=='GET'||!assets.has(req.url))return finish(404,'Not found');
-   const [file,type]=assets.get(req.url);
+   if(req.method!=='GET'||(!assets.has(req.url)&&!dashboardAssets.has(req.url)))return finish(404,'Not found');
+   const [file,type]=dashboardAssets.get(req.url)??assets.get(req.url);
+   if(dashboardAssets.has(req.url)){
+    res.writeHead(200,{...security,'Content-Security-Policy':security['Content-Security-Policy'].replace("style-src 'self'","style-src 'self' https://fonts.googleapis.com")+"; img-src 'self' data:; font-src https://fonts.gstatic.com",'Content-Type':type});
+    return res.end(await readFile(file));
+   }
    return finish(200,await readFile(new URL(file,import.meta.url)),type);
   }catch{if(!res.headersSent)finish(503,'Unavailable');else res.end()}
  });

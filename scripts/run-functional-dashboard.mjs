@@ -1,0 +1,10 @@
+import {startLocalFunctional} from '../server/local-functional.mjs';
+import {access} from 'node:fs/promises';
+if(!process.argv.includes('--synthetic-only'))throw new Error('Explicit --synthetic-only required');
+const root=new URL('../.functional-dashboard/',import.meta.url);
+await access(new URL('control.html',root));
+const local=await startLocalFunctional({port:4178,dashboardRoot:root.href});
+console.log('Local synthetic dashboard: '+local.origin+'/control.html');
+console.log('One-time process access token (do not share): '+local.credential);
+console.log('Open '+local.origin+'/ to create test records. Re-enter the token on each page. State disappears on restart.');
+for(const signal of ['SIGINT','SIGTERM'])process.once(signal,async()=>{await local.close();process.exit(0)});

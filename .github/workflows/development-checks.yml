@@ -17,3 +17,5 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run build
       - run: python3 scripts/inspect-stitch-controls.py
+      - run: python3 scripts/build-functional-dashboard.py
+      - run: node --check functional-dev/dashboard-local.js
