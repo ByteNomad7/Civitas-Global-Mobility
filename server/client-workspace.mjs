@@ -26,7 +26,13 @@ export function createClientWorkspaceReader({resolveVerifiedClient,readOwnedWork
      timeline.push({label:labels[event.action],at:event.at});
     }
     timeline.sort((a,b)=>a.at.localeCompare(b.at));
-    cases.push({timeline,id:c.id,destination:c.destination,status:c.status,checklist:checklist.map(x=>({code:x.code,status:x.status})),progress:{checked:checklist.filter(x=>x.status==='demo_checked').length,total:checklist.length}});
+    const appointments=[];
+    for(const a of c.appointments??[]){
+     if(a.caseId!==c.id||a.kind!=='synthetic'||!['planning_review','checklist_review','relocation_orientation'].includes(a.type)||!['requested','scheduled','completed','cancelled'].includes(a.status)||typeof a.startsAt!=='string'||!Number.isFinite(Date.parse(a.startsAt)))return {ok:false,status:503};
+     appointments.push({type:a.type,startsAt:a.startsAt,status:a.status});
+    }
+    appointments.sort((a,b)=>a.startsAt.localeCompare(b.startsAt));
+    cases.push({appointments,timeline,id:c.id,destination:c.destination,status:c.status,checklist:checklist.map(x=>({code:x.code,status:x.status})),progress:{checked:checklist.filter(x=>x.status==='demo_checked').length,total:checklist.length}});
    }
    return {ok:true,status:200,mode:'synthetic-client-readonly',cases};
   }catch{return {ok:false,status:503}}
