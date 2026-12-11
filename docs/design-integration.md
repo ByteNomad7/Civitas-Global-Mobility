@@ -1,0 +1,6 @@
+# Stitch handoff and implementation contract
+Design exports are untrusted presentation input. Preserve current static preview until a tested replacement is ready. Do not accept generated authentication, database logic, secrets, analytics, external scripts or form submission code without review.
+Import exported assets into a separate branch; map screens to design/routes.json; review assets for usage rights; use design/tokens.css as provisional baseline. Check responsive layouts at 390, 768 and 1440 CSS pixels, keyboard navigation, focus, semantic headings, contrast, reduced motion and error/empty states.
+Public copy must remain research-only pending legal review. No fabricated testimonials, professionals, endorsements or guarantees.
+Client and staff production routes must fail closed on the server until live authorization exists. The existing private demo remains separate; no real records.
+Next.js migration requires a verified package version and committed lockfile, build and browser tests. Do not deploy generated Stitch code directly. Dedicated Supabase provisioning failed due to the two-active-free-project limit; neither other database may be reused. No new services or payment changes authorized in this phase.
