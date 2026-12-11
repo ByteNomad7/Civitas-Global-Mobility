@@ -39,3 +39,5 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f database/verify-demo-case-operations.sql
           psql -v ON_ERROR_STOP=1 -f database/demo-work-operations.sql
           psql -v ON_ERROR_STOP=1 -f database/verify-demo-work-operations.sql
+          psql -v ON_ERROR_STOP=1 -f database/demo-partner-operations.sql
+          psql -v ON_ERROR_STOP=1 -f database/verify-demo-partner-operations.sql
