@@ -11,7 +11,7 @@ export async function startLocalFunctional({port=0,dashboardRoot=null}={}){
  const dashboardAssets=new Map();
  if(dashboardRoot){
   const root=new URL(dashboardRoot);
-  for(const name of ['control.html','assets/style-5b11b19fb3afeb33.css','assets/tailwind.css','assets/control.js','assets/preview-controls.js','assets/dashboard-local.js']){
+  for(const name of ['control.html','assets/style-5b11b19fb3afeb33.css','assets/tailwind.css','assets/control.js','assets/preview-controls.js','assets/dashboard-local.js','assets/cases-local.js']){
    const file=new URL(name,root);
    const type=name.endsWith('.html')?'text/html; charset=utf-8':name.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8';
    dashboardAssets.set('/'+name,[file,type]);

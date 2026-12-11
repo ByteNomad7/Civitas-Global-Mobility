@@ -46,8 +46,15 @@ pattern=r'(<h2[^>]*>Recent Synthetic Activity</h2>\s*)<div class="flex flex-col 
 html,count=re.subn(pattern,r'\1<div id="dashboard-activity" class="flex flex-col gap-gutter-sm font-body text-body-sm text-light-on-surface-variant">Connect to load activity.</div></section>',html,count=1,flags=re.S)
 assert count==1
 # Replace unsupported navigation placeholders with a clear local status; preserve sidebar layout.
-for anchor in ['clients','cases','sources','finance','staff','settings']:
+for anchor in ['sources','finance','staff','settings']:
  replace('href="#'+anchor+'"','href="#dashboard-status" data-local-unavailable="'+anchor+'"')
+# Bind staff case navigation to an explicit staff-only work area, not the client portal.
+for anchor in ['clients','cases']:
+ replace('href="#'+anchor+'"','href="#local-case-management"')
+replace('Create test records</a>','Developer harness</a> <a href="#local-case-management" class="underline">Manage synthetic cases</a>')
+# Extend local dashboard only; retain original visual structure and approved archive.
+panel=(root/'functional-dev/cases-panel.html').read_text()
+replace('</body>',panel+'<script src="assets/cases-local.js" defer></script></body>')
 # Existing non-dashboard pages are not served in this isolated mode.
 html=re.sub(r'href="(intelligence|partners|services|compliance|index)\.html"',r'href="#dashboard-status" data-local-unavailable="\1"',html)
 # Remove the unconnected legal review count badge.
@@ -56,4 +63,5 @@ replace('text-on-champagne-gold tabular-nums">3</span>','text-on-champagne-gold 
 for name in ['assets/style-5b11b19fb3afeb33.css','assets/tailwind.css','assets/control.js','assets/preview-controls.js']:
  shutil.copyfile(root/'dist'/name,out/name)
 shutil.copyfile(root/'functional-dev/dashboard-local.js',out/'assets/dashboard-local.js')
-print('Local dashboard prepared; approved dist unchanged')
+shutil.copyfile(root/'functional-dev/cases-local.js',out/'assets/cases-local.js')
+print('Local dashboard and case management prepared; approved dist unchanged')
