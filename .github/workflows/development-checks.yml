@@ -20,3 +20,4 @@ jobs:
       - run: python3 scripts/build-functional-dashboard.py
       - run: node --check functional-dev/dashboard-local.js
       - run: node --check functional-dev/cases-local.js
+      - run: node --check functional-dev/partners-local.js

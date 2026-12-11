@@ -53,8 +53,10 @@ for anchor in ['clients','cases']:
  replace('href="#'+anchor+'"','href="#local-case-management"')
 replace('Create test records</a>','Developer harness</a> <a href="#local-case-management" class="underline">Manage synthetic cases</a>')
 # Extend local dashboard only; retain original visual structure and approved archive.
-panel=(root/'functional-dev/cases-panel.html').read_text()
-replace('</body>',panel+'<script src="assets/cases-local.js" defer></script></body>')
+panel=(root/'functional-dev/cases-panel.html').read_text()+(root/'functional-dev/partners-panel.html').read_text()
+replace('</body>',panel+'<script src="assets/cases-local.js" defer></script><script src="assets/partners-local.js" defer></script></body>')
+# Route partner and compliance navigation to synthetic staff controls.
+html=html.replace('href="partners.html"','href="#local-partner-management"').replace('href="compliance.html"','href="#local-partner-management"')
 # Existing non-dashboard pages are not served in this isolated mode.
 html=re.sub(r'href="(intelligence|partners|services|compliance|index)\.html"',r'href="#dashboard-status" data-local-unavailable="\1"',html)
 # Remove the unconnected legal review count badge.
@@ -64,4 +66,5 @@ for name in ['assets/style-5b11b19fb3afeb33.css','assets/tailwind.css','assets/c
  shutil.copyfile(root/'dist'/name,out/name)
 shutil.copyfile(root/'functional-dev/dashboard-local.js',out/'assets/dashboard-local.js')
 shutil.copyfile(root/'functional-dev/cases-local.js',out/'assets/cases-local.js')
-print('Local dashboard and case management prepared; approved dist unchanged')
+shutil.copyfile(root/'functional-dev/partners-local.js',out/'assets/partners-local.js')
+print('Local dashboard, case and partner management prepared; approved dist unchanged')
