@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto';
+import {createChecklistStore} from './checklists.mjs';
 import {authorizeStaff} from './access.mjs';
 const destinations=Object.freeze(['BR','MX','UY','CR']);
 const transitions=Object.freeze({draft:['review'],review:['draft','planning'],planning:['review','closed'],closed:[]});
@@ -7,7 +8,7 @@ const valid=(body,keys)=>body!==null&&typeof body==='object'&&!Array.isArray(bod
 const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(v);
 // Ephemeral synthetic records only. No live route or persistence adapter.
 export function createDemoCaseService({authorize=authorizeStaff}={}){
- const clients=new Map(),cases=new Map(),events=[];
+ const clients=new Map(),cases=new Map(),events=[],checklists=createChecklistStore();
  return async function execute(request,command,body){
   let access;
   try{access=await authorize(request,'case.demo.manage')}catch{return {ok:false,status:503}}
@@ -36,6 +37,18 @@ export function createDemoCaseService({authorize=authorizeStaff}={}){
     if(record.version!==body.version||!transitions[record.status].includes(body.status))return {ok:false,status:409};
     const updated={...record,status:body.status,version:record.version+1};
     cases.set(body.id,updated);audit(command,body.id);return success(updated);
+   }
+   case 'checklist.initialize':
+   case 'checklist.read':
+   case 'checklist.transition':{
+    const keys=command==='checklist.transition'?['caseId','code','status','version']:['caseId'];
+    if(!valid(body,keys)||!uuid(body.caseId))return invalid();
+    if(!owned(cases,body.caseId))return {ok:false,status:404};
+    const current=cases.get(body.caseId);
+    if(command!=='checklist.read'&&current.status==='closed')return {ok:false,status:409};
+    const result=checklists.execute(command,body);
+    if(result.ok&&command!=='checklist.read')audit(command,body.caseId);
+    return result;
    }
    case 'workspace.read':{
     if(!valid(body,[]))return invalid();
