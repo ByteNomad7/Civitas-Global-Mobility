@@ -1,0 +1,24 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+import {startLocalFunctional} from '../server/local-functional.mjs';
+const local=await startLocalFunctional({dashboardRoot:new URL('../.functional-dashboard/',import.meta.url).href});
+let browser;
+try{
+ async function call(command,body={},token=local.credential){const res=await fetch(local.origin+'/command',{method:'POST',headers:{origin:local.origin,authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({command,body})});return {status:res.status,data:await res.json()}}
+ const a=(await call('client.create')).data.record,b=(await call('client.create')).data.record;
+ const ca=(await call('case.create',{clientId:a.id,destination:'BR'})).data.record;
+ await call('case.create',{clientId:b.id,destination:'MX'});await call('checklist.initialize',{caseId:ca.id});
+ const token=await local.issueClientSession(a.id);
+ assert.equal((await call('workspace.read',{},token)).status,401);
+ browser=await chromium.launch();
+ for(const [width,height] of [[1440,900],[768,1024],[390,844]]){
+ const page=await browser.newPage({viewport:{width,height}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.route('**/*',r=>r.request().url().startsWith(local.origin+'/')?r.continue():r.abort());
+ await page.goto(local.origin+'/client-local.html');await page.locator('#client-token').fill(local.credential);await page.locator('#client-load').click();await page.waitForFunction(()=>document.querySelector('#client-status').textContent.includes('unavailable'));
+ await page.locator('#client-token').fill(token);await page.locator('#client-load').click();await page.waitForFunction(()=>document.querySelector('#client-status').textContent.includes('Connected'));
+ assert.equal(await page.locator('#client-case option').count(),1);assert.equal(await page.locator('#client-country').textContent(),'Brazil');assert.equal(await page.locator('#client-checks li').count(),5);
+ assert.equal(await page.locator('#client-case').inputValue(),ca.id);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));assert.deepEqual(errors,[]);
+ await page.locator('#client-disconnect').click();assert.equal(await page.locator('#client-case option').count(),0);
+ await page.close();console.log('Client browser acceptance passed: '+width+'x'+height);
+ }
+}finally{await browser?.close();await local.close()}

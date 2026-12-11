@@ -1,4 +1,5 @@
 import {createServer} from 'node:http';
+import {createClientWorkspaceReader} from './client-workspace.mjs';
 import {randomBytes,timingSafeEqual} from 'node:crypto';
 import {createAccessGuard} from './access.mjs';
 import {createFunctionalCommandHandler} from './functional-command.mjs';
@@ -11,7 +12,7 @@ export async function startLocalFunctional({port=0,dashboardRoot=null}={}){
  const dashboardAssets=new Map();
  if(dashboardRoot){
   const root=new URL(dashboardRoot);
-  for(const name of ['control.html','assets/style-5b11b19fb3afeb33.css','assets/tailwind.css','assets/control.js','assets/preview-controls.js','assets/dashboard-local.js','assets/cases-local.js','assets/partners-local.js','assets/local-responsive.css']){
+  for(const name of ['control.html','assets/style-5b11b19fb3afeb33.css','assets/tailwind.css','assets/control.js','assets/preview-controls.js','assets/dashboard-local.js','assets/cases-local.js','assets/partners-local.js','assets/local-responsive.css','client-local.html','assets/client-local.js']){
    const file=new URL(name,root);
    const type=name.endsWith('.html')?'text/html; charset=utf-8':name.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8';
    dashboardAssets.set('/'+name,[file,type]);
@@ -20,12 +21,46 @@ export async function startLocalFunctional({port=0,dashboardRoot=null}={}){
  const credential=randomBytes(32).toString('hex');
  const authorize=createAccessGuard({resolveVerifiedStaff:async req=>same(req.headers.get('authorization'),'Bearer '+credential)?{userId:'local-synthetic-operator',role:'administrator',active:true,sessionValid:true,aal:'aal2'}:null});
  const handler=createFunctionalCommandHandler({enabled:true,authorize});
+ // Local fixture sessions are issued only through the process controller, never HTTP.
+ const clientSessions=new Map();
+ async function internal(command,body={}){
+  const res=await handler(new Request('http://127.0.0.1/command',{method:'POST',headers:{authorization:'Bearer '+credential,'content-type':'application/json'},body:JSON.stringify({command,body})}));
+  const result=await res.json();return {status:res.status,...result};
+ }
+ async function issueClientSession(clientId){
+  const w=await internal('workspace.read');
+  if(!w.ok||!w.clients.some(c=>c.id===clientId))throw new Error('Unknown synthetic client');
+  const key=randomBytes(32).toString('hex');clientSessions.set(key,clientId);return key;
+ }
+ const clientRead=createClientWorkspaceReader({
+  resolveVerifiedClient:async req=>{
+   const token=req.headers.get('authorization')?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
+   const clientId=clientSessions.get(token);
+   return clientId?{role:'client',active:true,sessionValid:true,aal:'aal2',kind:'synthetic',clientId}:null;
+  },
+  readOwnedWorkspace:async clientId=>{
+   const w=await internal('workspace.read');
+   if(!w.ok||!w.clients.some(c=>c.id===clientId))throw new Error('Unavailable');
+   const cases=[];
+   for(const c of w.cases.filter(c=>c.clientId===clientId)){
+    const checklist=await internal('checklist.read',{caseId:c.id});
+    if(!checklist.ok&&checklist.status!==404)throw new Error('Unavailable');
+    cases.push({...c,checklist:checklist.items??[]});
+   }
+   return {cases};
+  }
+ });
  let origin;
  const server=createServer(async(req,res)=>{
   const finish=(status,body,type='text/plain; charset=utf-8')=>{res.writeHead(status,{...security,'Content-Type':type});res.end(body)};
   try{
    if(req.socket.remoteAddress!=='127.0.0.1'||req.headers.host!==new URL(origin).host)return finish(403,'Local access only');
    if(req.headers.origin&&req.headers.origin!==origin)return finish(403,'Cross-origin access denied');
+   if(req.url==='/client-workspace'){
+    if(req.method!=='GET')return finish(405,'Method not allowed');
+    const result=await clientRead(new Request(origin+'/client-workspace',{headers:req.headers}));
+    return finish(result.status,JSON.stringify(result.ok?result:{ok:false,error:'Client workspace unavailable'}),'application/json; charset=utf-8');
+   }
    if(req.url==='/command'){
     if(req.method!=='POST'||req.headers.origin!==origin)return finish(403,'Same-origin POST required');
     if(Number(req.headers['content-length']??0)>4096)return finish(413,'Request too large');
@@ -44,5 +79,5 @@ export async function startLocalFunctional({port=0,dashboardRoot=null}={}){
  });
  server.requestTimeout=10000;server.headersTimeout=5000;
  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',()=>{origin='http://127.0.0.1:'+server.address().port;resolve()})});
- return {origin,credential,close:()=>new Promise((resolve,reject)=>server.close(e=>e?reject(e):resolve()))};
+ return {origin,credential,issueClientSession,close:()=>new Promise((resolve,reject)=>server.close(e=>e?reject(e):resolve()))};
 }

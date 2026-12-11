@@ -85,3 +85,6 @@ class WorkflowLinks(HTMLParser):
 check=WorkflowLinks();check.feed(html)
 assert len(check.links)==9 and all(h.startswith('#') and h[1:] in check.ids for h in check.links),check.links
 print('Local dashboard, case and partner management prepared; approved dist unchanged')
+
+shutil.copyfile(root/'functional-dev/client-local.html',out/'client-local.html')
+shutil.copyfile(root/'functional-dev/client-local.js',out/'assets/client-local.js')
