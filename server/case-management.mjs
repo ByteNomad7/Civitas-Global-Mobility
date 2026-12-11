@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {createChecklistStore} from './checklists.mjs';
 import {createTaskStore} from './tasks.mjs';
+import {createPartnerStore} from './professional-partners.mjs';
 import {authorizeStaff} from './access.mjs';
 const destinations=Object.freeze(['BR','MX','UY','CR']);
 const transitions=Object.freeze({draft:['review'],review:['draft','planning'],planning:['review','closed'],closed:[]});
@@ -9,7 +10,7 @@ const valid=(body,keys)=>body!==null&&typeof body==='object'&&!Array.isArray(bod
 const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(v);
 // Ephemeral synthetic records only. No live route or persistence adapter.
 export function createDemoCaseService({authorize=authorizeStaff,clock=()=>new Date()}={}){
- const clients=new Map(),cases=new Map(),events=[],checklists=createChecklistStore(),tasks=createTaskStore({clock});
+ const clients=new Map(),cases=new Map(),events=[],checklists=createChecklistStore(),tasks=createTaskStore({clock}),partners=createPartnerStore({clock});
  return async function execute(request,command,body){
   let access;
   try{access=await authorize(request,'case.demo.manage')}catch{return {ok:false,status:503}}
@@ -62,6 +63,30 @@ export function createDemoCaseService({authorize=authorizeStaff,clock=()=>new Da
     if(command!=='task.read'&&cases.get(body.caseId).status==='closed')return {ok:false,status:409};
     const result=tasks.execute(command,body);
     if(result.ok&&command!=='task.read')audit(command,result.record.id,body.caseId);
+    return result;
+   }
+   case 'partner.create':
+   case 'partner.read':
+   case 'partner.review':
+   case 'partner.transition':
+   case 'partner.link':
+   case 'partner.unlink':
+   case 'partner.case.read':{
+    const fields={
+     'partner.create':['country','category'],
+     'partner.read':['country','category'],
+     'partner.review':['id','requirement','status','version'],
+     'partner.transition':['id','status','version'],
+     'partner.link':['caseId','id'],
+     'partner.unlink':['caseId','id'],
+     'partner.case.read':['caseId']
+    };
+    if(!valid(body,fields[command]))return invalid();
+    const scoped=Object.hasOwn(body,'caseId');
+    if(scoped&&(!uuid(body.caseId)||!owned(cases,body.caseId)))return {ok:false,status:404};
+    if(scoped&&command!=='partner.case.read'&&cases.get(body.caseId).status==='closed')return {ok:false,status:409};
+    const result=partners.execute(access.userId,command,body,scoped?cases.get(body.caseId).destination:null);
+    if(result.ok&&!['partner.read','partner.case.read'].includes(command))audit(command,result.record.id,scoped?body.caseId:null);
     return result;
    }
    case 'workspace.read':{
