@@ -47,7 +47,9 @@ export async function startLocalFunctional({port=0,dashboardRoot=null}={}){
     if(!checklist.ok&&checklist.status!==404)throw new Error('Unavailable');
     const ap=await internal('appointment.read',{caseId:c.id});
     if(!ap.ok)throw new Error('Unavailable');
-    cases.push({...c,appointments:ap.items,checklist:checklist.items??[],events:w.events.filter(e=>e.caseId===c.id)});
+    const msg=await internal('message.read',{caseId:c.id});
+    if(!msg.ok)throw new Error('Unavailable');
+    cases.push({...c,messages:msg.items,appointments:ap.items,checklist:checklist.items??[],events:w.events.filter(e=>e.caseId===c.id)});
    }
    return {cases};
   }

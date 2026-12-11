@@ -4,17 +4,17 @@
  const transitions={draft:['review'],review:['draft','planning'],planning:['review','closed'],closed:[]};
  const countries={BR:'Brazil',MX:'Mexico',UY:'Uruguay',CR:'Costa Rica'};
  let token='',connected=false,busy=false,workspace={clients:[],cases:[]};
- let checklist=null,tasks=[],appointments=[];
+ let checklist=null,tasks=[],appointments=[],messages=[];
  const checkTransitions={pending:['in_review'],in_review:['pending','demo_checked'],demo_checked:['in_review']};
  const taskTransitions={pending:['pending','in_progress','cancelled'],in_progress:['in_progress','pending','completed','cancelled'],completed:[],cancelled:[]};
  const selected=()=>workspace.cases.find(c=>c.id===el('case-select').value);
  const option=(value,label)=>{const o=document.createElement('option');o.value=value;o.textContent=label;return o};
  function fill(id,items,chosen){const node=el(id);node.replaceChildren(...items.map(([v,l])=>option(v,l)));if(items.some(([v])=>v===chosen))node.value=chosen}
- function controls(){const c=selected();workControls();appointmentControls();el('case-connect').disabled=busy;el('case-new-client').disabled=busy||!connected;el('case-client-select').disabled=busy||!connected||!workspace.clients.length;el('case-create').disabled=busy||!connected||!el('case-client-select').value;el('case-select').disabled=busy||!connected||!workspace.cases.length;el('case-next-status').disabled=busy||!connected||!c||!transitions[c.status].length;el('case-transition').disabled=busy||!connected||!c||!transitions[c.status].includes(el('case-next-status').value)}
+ function controls(){const c=selected();workControls();appointmentControls();el('message-send').disabled=busy||!connected||!c||c.status==='closed';el('case-connect').disabled=busy;el('case-new-client').disabled=busy||!connected;el('case-client-select').disabled=busy||!connected||!workspace.clients.length;el('case-create').disabled=busy||!connected||!el('case-client-select').value;el('case-select').disabled=busy||!connected||!workspace.cases.length;el('case-next-status').disabled=busy||!connected||!c||!transitions[c.status].length;el('case-transition').disabled=busy||!connected||!c||!transitions[c.status].includes(el('case-next-status').value)}
  function render(){const cid=el('case-client-select').value,caseId=el('case-select').value;fill('case-client-select',workspace.clients.map(c=>[c.id,'Demo '+c.id.slice(0,8)]),cid);fill('case-select',workspace.cases.map(c=>[c.id,c.id.slice(0,8)+' · '+countries[c.destination]+' · '+c.status]),caseId);const rows=el('local-case-rows');rows.replaceChildren();for(const c of workspace.cases){const row=document.createElement('tr');for(const v of [c.id.slice(0,8),c.clientId.slice(0,8),countries[c.destination],c.status,c.version]){const td=document.createElement('td');td.className='p-2';td.textContent=String(v);row.append(td)}rows.append(row)}syncStatus()}
  function syncStatus(){fill('case-next-status',(transitions[selected()?.status]??[]).map(s=>[s,s]),el('case-next-status').value);controls()}
  async function call(command,body={}){const res=await fetch('/command',{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({command,body}),cache:'no-store',credentials:'omit'});const data=await res.json();if(!res.ok){if(res.status===401||res.status===403){connected=false;token='';workspace={clients:[],cases:[]};render()}throw new Error(data.error||'Unavailable')}return data}
- async function timeline(){const box=el('local-case-timeline');box.replaceChildren();const c=selected();if(!c){checklist=null;tasks=[];appointments=[];renderWork();renderAppointments();return;}const data=await call('timeline.read',{caseId:c.id});for(const event of [...data.events].reverse()){const p=document.createElement('p');p.textContent=event.at+' · '+event.action;box.append(p)}await loadWork()}
+ async function timeline(){const box=el('local-case-timeline');box.replaceChildren();const c=selected();if(!c){checklist=null;tasks=[];appointments=[];messages=[];renderMessages();renderWork();renderAppointments();return;}const data=await call('timeline.read',{caseId:c.id});for(const event of [...data.events].reverse()){const p=document.createElement('p');p.textContent=event.at+' · '+event.action;box.append(p)}await loadWork()}
  async function refresh(){workspace=await call('workspace.read');connected=true;render();await timeline()}
  function bind(id,fn,event='click'){el(id).addEventListener(event,async()=>{if(busy)return;busy=true;controls();try{await fn();el('case-operation-status').textContent='Completed — synthetic records only'}catch(e){el('case-operation-status').textContent=e.message;el('local-case-timeline').replaceChildren();checklist=null;tasks=[];appointments=[];renderWork();renderAppointments()}finally{busy=false;controls()}})}
  bind('case-connect',async()=>{const value=el('case-token').value;el('case-token').value='';if(value){token=value;connected=false;workspace={clients:[],cases:[]};checklist=null;tasks=[];renderWork();render()}await refresh()});
@@ -34,12 +34,13 @@
   for(const b of el('check-rows').querySelectorAll('button'))b.disabled=!open;
  }
  async function loadWork(){
-  const c=selected();checklist=null;tasks=[];appointments=[];renderWork();renderAppointments();if(!c||!connected)return;
+  const c=selected();checklist=null;tasks=[];appointments=[];messages=[];renderMessages();renderWork();renderAppointments();if(!c||!connected)return;
   // A missing checklist is a legitimate uninitialized state, not an authorization failure.
   try{checklist=await call('checklist.read',{caseId:c.id})}catch(e){if(e.message!=='Not found')throw e}
   tasks=(await call('task.read',{caseId:c.id})).items;
   appointments=(await call('appointment.read',{caseId:c.id})).items;
-  renderAppointments();renderWork();
+  messages=(await call('message.read',{caseId:c.id})).items;
+  renderMessages();renderAppointments();renderWork();
  }
  function renderWork(){
   const rows=el('check-rows');rows.replaceChildren();
@@ -93,5 +94,7 @@
  bind('appointment-create',async()=>{const c=selected(),date=el('appointment-date').value;if(!c||!date)throw new Error('Select UTC appointment time');await call('appointment.create',{caseId:c.id,type:el('appointment-type').value,startsAt:new Date(date+'Z').toISOString()});await refresh()});
  bind('appointment-update',async()=>{const c=selected(),a=chosenAppointment();if(c&&a){await call('appointment.transition',{caseId:c.id,id:a.id,status:el('appointment-next').value,version:a.version});await refresh()}});
  el('appointment-select').addEventListener('change',appointmentOptions);el('appointment-next').addEventListener('change',appointmentControls);
- el('case-next-status').addEventListener('change',controls);renderWork();renderAppointments();render();
+ function renderMessages(){const list=el('message-list');list.replaceChildren();for(const m of messages){const li=document.createElement('li');li.textContent=m.at+' · '+m.sender+' · '+m.template.replaceAll('_',' ');list.append(li)}}
+ bind('message-send',async()=>{const c=selected();if(c){await call('message.send',{caseId:c.id,template:el('message-template').value});await refresh()}});
+ el('case-next-status').addEventListener('change',controls);renderWork();renderAppointments();renderMessages();render();
 })();

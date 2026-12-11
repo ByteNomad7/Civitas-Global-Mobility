@@ -1,3 +1,4 @@
+import {messageTemplates} from './messages.mjs';
 // Explicitly separate customer read contract. No staff credential fallback or production route.
 // The resolver must return a trusted, active, verified synthetic client session.
 export function createClientWorkspaceReader({resolveVerifiedClient,readOwnedWorkspace}={}){
@@ -32,7 +33,12 @@ export function createClientWorkspaceReader({resolveVerifiedClient,readOwnedWork
      appointments.push({type:a.type,startsAt:a.startsAt,status:a.status});
     }
     appointments.sort((a,b)=>a.startsAt.localeCompare(b.startsAt));
-    cases.push({appointments,timeline,id:c.id,destination:c.destination,status:c.status,checklist:checklist.map(x=>({code:x.code,status:x.status})),progress:{checked:checklist.filter(x=>x.status==='demo_checked').length,total:checklist.length}});
+    const messages=[];
+    for(const m of c.messages??[]){
+     if(m.caseId!==c.id||m.kind!=='synthetic'||!['staff','client'].includes(m.sender)||!messageTemplates[m.sender].includes(m.template)||typeof m.at!=='string'||!Number.isFinite(Date.parse(m.at)))return {ok:false,status:503};
+     messages.push({sender:m.sender,template:m.template,at:m.at});
+    }
+    cases.push({messages,appointments,timeline,id:c.id,destination:c.destination,status:c.status,checklist:checklist.map(x=>({code:x.code,status:x.status})),progress:{checked:checklist.filter(x=>x.status==='demo_checked').length,total:checklist.length}});
    }
    return {ok:true,status:200,mode:'synthetic-client-readonly',cases};
   }catch{return {ok:false,status:503}}
