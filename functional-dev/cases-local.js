@@ -4,20 +4,79 @@
  const transitions={draft:['review'],review:['draft','planning'],planning:['review','closed'],closed:[]};
  const countries={BR:'Brazil',MX:'Mexico',UY:'Uruguay',CR:'Costa Rica'};
  let token='',connected=false,busy=false,workspace={clients:[],cases:[]};
+ let checklist=null,tasks=[];
+ const checkTransitions={pending:['in_review'],in_review:['pending','demo_checked'],demo_checked:['in_review']};
+ const taskTransitions={pending:['pending','in_progress','cancelled'],in_progress:['in_progress','pending','completed','cancelled'],completed:[],cancelled:[]};
  const selected=()=>workspace.cases.find(c=>c.id===el('case-select').value);
  const option=(value,label)=>{const o=document.createElement('option');o.value=value;o.textContent=label;return o};
  function fill(id,items,chosen){const node=el(id);node.replaceChildren(...items.map(([v,l])=>option(v,l)));if(items.some(([v])=>v===chosen))node.value=chosen}
- function controls(){const c=selected();el('case-connect').disabled=busy;el('case-new-client').disabled=busy||!connected;el('case-client-select').disabled=busy||!connected||!workspace.clients.length;el('case-create').disabled=busy||!connected||!el('case-client-select').value;el('case-select').disabled=busy||!connected||!workspace.cases.length;el('case-next-status').disabled=busy||!connected||!c||!transitions[c.status].length;el('case-transition').disabled=busy||!connected||!c||!transitions[c.status].includes(el('case-next-status').value)}
+ function controls(){const c=selected();workControls();el('case-connect').disabled=busy;el('case-new-client').disabled=busy||!connected;el('case-client-select').disabled=busy||!connected||!workspace.clients.length;el('case-create').disabled=busy||!connected||!el('case-client-select').value;el('case-select').disabled=busy||!connected||!workspace.cases.length;el('case-next-status').disabled=busy||!connected||!c||!transitions[c.status].length;el('case-transition').disabled=busy||!connected||!c||!transitions[c.status].includes(el('case-next-status').value)}
  function render(){const cid=el('case-client-select').value,caseId=el('case-select').value;fill('case-client-select',workspace.clients.map(c=>[c.id,'Demo '+c.id.slice(0,8)]),cid);fill('case-select',workspace.cases.map(c=>[c.id,c.id.slice(0,8)+' · '+countries[c.destination]+' · '+c.status]),caseId);const rows=el('local-case-rows');rows.replaceChildren();for(const c of workspace.cases){const row=document.createElement('tr');for(const v of [c.id.slice(0,8),c.clientId.slice(0,8),countries[c.destination],c.status,c.version]){const td=document.createElement('td');td.className='p-2';td.textContent=String(v);row.append(td)}rows.append(row)}syncStatus()}
  function syncStatus(){fill('case-next-status',(transitions[selected()?.status]??[]).map(s=>[s,s]),el('case-next-status').value);controls()}
  async function call(command,body={}){const res=await fetch('/command',{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({command,body}),cache:'no-store',credentials:'omit'});const data=await res.json();if(!res.ok){if(res.status===401||res.status===403){connected=false;token='';workspace={clients:[],cases:[]};render()}throw new Error(data.error||'Unavailable')}return data}
- async function timeline(){const box=el('local-case-timeline');box.replaceChildren();const c=selected();if(!c)return;const data=await call('timeline.read',{caseId:c.id});for(const event of [...data.events].reverse()){const p=document.createElement('p');p.textContent=event.at+' · '+event.action;box.append(p)}}
+ async function timeline(){const box=el('local-case-timeline');box.replaceChildren();const c=selected();if(!c){checklist=null;tasks=[];renderWork();return;}const data=await call('timeline.read',{caseId:c.id});for(const event of [...data.events].reverse()){const p=document.createElement('p');p.textContent=event.at+' · '+event.action;box.append(p)}await loadWork()}
  async function refresh(){workspace=await call('workspace.read');connected=true;render();await timeline()}
- function bind(id,fn,event='click'){el(id).addEventListener(event,async()=>{if(busy)return;busy=true;controls();try{await fn();el('case-operation-status').textContent='Completed — synthetic records only'}catch(e){el('case-operation-status').textContent=e.message;el('local-case-timeline').replaceChildren()}finally{busy=false;controls()}})}
- bind('case-connect',async()=>{const value=el('case-token').value;el('case-token').value='';if(value){token=value;connected=false;workspace={clients:[],cases:[]};render()}await refresh()});
+ function bind(id,fn,event='click'){el(id).addEventListener(event,async()=>{if(busy)return;busy=true;controls();try{await fn();el('case-operation-status').textContent='Completed — synthetic records only'}catch(e){el('case-operation-status').textContent=e.message;el('local-case-timeline').replaceChildren();checklist=null;tasks=[];renderWork()}finally{busy=false;controls()}})}
+ bind('case-connect',async()=>{const value=el('case-token').value;el('case-token').value='';if(value){token=value;connected=false;workspace={clients:[],cases:[]};checklist=null;tasks=[];renderWork();render()}await refresh()});
  bind('case-new-client',async()=>{const c=(await call('client.create')).record;await refresh();el('case-client-select').value=c.id});
  bind('case-create',async()=>{const c=(await call('case.create',{clientId:el('case-client-select').value,destination:el('case-destination').value})).record;await refresh();el('case-select').value=c.id;syncStatus();await timeline()});
  bind('case-transition',async()=>{const c=selected();if(!c)return;await call('case.transition',{id:c.id,status:el('case-next-status').value,version:c.version});await refresh()});
  bind('case-select',async()=>{syncStatus();await timeline()},'change');
- el('case-next-status').addEventListener('change',controls);render();
+
+ function workControls(){
+  const c=selected(),open=connected&&!busy&&c&&c.status!=='closed';
+  el('check-init').disabled=!open||checklist!==null;
+  el('task-new').disabled=!open;
+  const task=tasks.find(t=>t.id===el('task-select').value);
+  el('task-select').disabled=busy||!connected||!tasks.length;
+  el('task-save').disabled=!open||!task||!taskTransitions[task.status].includes(el('task-status').value);
+  for(const id of ['task-code','task-priority','task-due','task-assignment','task-status','task-edit-priority','task-edit-due','task-edit-assignment'])el(id).disabled=!open;
+  for(const b of el('check-rows').querySelectorAll('button'))b.disabled=!open;
+ }
+ async function loadWork(){
+  const c=selected();checklist=null;tasks=[];renderWork();if(!c||!connected)return;
+  // A missing checklist is a legitimate uninitialized state, not an authorization failure.
+  try{checklist=await call('checklist.read',{caseId:c.id})}catch(e){if(e.message!=='Not found')throw e}
+  tasks=(await call('task.read',{caseId:c.id})).items;
+  renderWork();
+ }
+ function renderWork(){
+  const rows=el('check-rows');rows.replaceChildren();
+  el('check-progress').textContent=checklist?checklist.progress.checked+' / '+checklist.progress.total+' demo checked':'Not initialized';
+  for(const item of checklist?.items??[]){
+   const row=document.createElement('div');row.className='flex flex-wrap gap-2 items-center p-2';
+   const label=document.createElement('span');label.textContent=item.code.replaceAll('_',' ')+' · '+item.status+' · v'+item.version;row.append(label);
+   for(const next of checkTransitions[item.status]){
+    const b=document.createElement('button');b.type='button';b.className='border rounded p-2';b.textContent=next.replaceAll('_',' ');
+    b.addEventListener('click',()=>mutateWork('checklist.transition',{caseId:selected().id,code:item.code,status:next,version:item.version}));row.append(b);
+   }rows.append(row);
+  }
+  const old=el('task-select').value;
+  fill('task-select',tasks.map(t=>[t.id,t.code.replaceAll('_',' ')+' · '+t.status+' · '+t.id.slice(0,8)]),old);
+  const table=el('task-rows');table.replaceChildren();
+  for(const t of tasks){const row=document.createElement('tr');for(const v of [t.code,t.status,t.priority,t.dueDate??'No deadline',t.assignment,t.overdue?'Overdue':'—',t.version]){const cell=document.createElement('td');cell.className='p-2';cell.textContent=String(v);row.append(cell)}table.append(row)}
+  editTask();workControls();
+ }
+ function editTask(){
+  const t=tasks.find(t=>t.id===el('task-select').value);
+  fill('task-status',(taskTransitions[t?.status]??[]).map(s=>[s,s]),t?.status);
+  el('task-edit-priority').value=t?.priority??'normal';
+  el('task-edit-due').value=t?.dueDate??'';
+  el('task-edit-assignment').value=t?.assignment??'unassigned';
+  workControls();
+ }
+ async function mutateWork(command,body){
+  if(busy||!connected||!selected()||selected().status==='closed')return;
+  busy=true;controls();
+  try{await call(command,body);await refresh();el('case-operation-status').textContent='Completed — synthetic records only'}
+  catch(e){el('case-operation-status').textContent=e.message;try{await loadWork()}catch{checklist=null;tasks=[];renderWork()}}
+  finally{busy=false;controls()}
+ }
+ el('check-init').addEventListener('click',()=>{if(selected())mutateWork('checklist.initialize',{caseId:selected().id})});
+ el('task-new').addEventListener('click',()=>{if(selected())mutateWork('task.create',{caseId:selected().id,code:el('task-code').value,priority:el('task-priority').value,dueDate:el('task-due').value||null,assignment:el('task-assignment').value})});
+ el('task-select').addEventListener('change',editTask);
+ el('task-status').addEventListener('change',workControls);
+ el('task-save').addEventListener('click',()=>{const t=tasks.find(t=>t.id===el('task-select').value);if(t&&selected())mutateWork('task.update',{caseId:selected().id,id:t.id,status:el('task-status').value,priority:el('task-edit-priority').value,dueDate:el('task-edit-due').value||null,assignment:el('task-edit-assignment').value,version:t.version})});
+
+ el('case-next-status').addEventListener('change',controls);renderWork();render();
 })();
