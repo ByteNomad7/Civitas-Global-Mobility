@@ -1,0 +1,16 @@
+name: Preview checks
+on:
+  push:
+    branches: ['phase-09-unified']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Static checks
+        run: node scripts/check.mjs
+      - name: Unit tests
+        run: node --test tests/*.test.mjs
